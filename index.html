@@ -74,10 +74,12 @@
   #dwView h2{font-size:16px;margin:18px 0 8px}
   #dwView table.tk td,#dwView table.tk th{white-space:normal;text-align:left;font-size:11.5px;padding:4px 3px}
   #dwView td svg{width:46px;height:46px}
-  #formView{display:none;flex:1;overflow:auto;padding:14px;background:var(--panel)}
-  #formView h1{margin:0 0 4px;font-size:19px}
-  #formView .sub{color:var(--muted);font-size:12.5px;margin:0 0 12px;line-height:1.6}
-  #formView h2{font-size:16px;margin:18px 0 8px}
+  #formView,#concView{display:none;flex:1;overflow:auto;padding:14px;background:var(--panel)}
+  #formView h1,#concView h1{margin:0 0 4px;font-size:19px}
+  #formView .sub,#concView .sub{color:var(--muted);font-size:12.5px;margin:0 0 12px;line-height:1.6}
+  #formView h2,#concView h2{font-size:16px;margin:18px 0 8px}
+  table.tk.fmTable td.psi{text-align:center;white-space:nowrap;width:86px;font-weight:700}
+  .psi4000{color:#8fe3ff}.psi3000{color:#ffd9a0}.psi2000{color:#a7b4c4}.psi0{color:#fca5a5}
   /* 車道斜率檢討：AA紅段／BB黃段平面＋縱斷面＋坡度表 */
   #slopeView{display:none;flex:1;overflow:auto;padding:14px;background:var(--panel);
     padding-bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
@@ -119,6 +121,16 @@
   table.tk.fmTable td.qty{text-align:right;font-weight:800;font-size:15px;white-space:nowrap;width:118px}
   table.tk.fmTable th.qty{text-align:right}
   .fmNotes{color:var(--muted);font-size:12.5px;line-height:1.75;margin:16px 0 8px;padding-left:20px}
+  #frameSearch{display:none;margin:0 0 12px}
+  #frameSearchInput{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;
+    border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-size:15px}
+  .fsCats{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  #frameSearchResults{display:flex;flex-direction:column;gap:6px;max-height:46dvh;overflow:auto}
+  .fsItem{display:block;text-align:left;padding:9px 11px;border-radius:10px;line-height:1.45}
+  .fsItem .fsCat{display:inline-block;background:#123a4d;color:#bdefff;border-radius:6px;
+    padding:1px 7px;font-size:11.5px;font-weight:800;margin-right:8px}
+  .fsItem .fsLab{font-weight:700}
+  .fsItem small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
   .fmNotes b{color:var(--ink)}
   #takeoffView h1{margin:0 0 4px;font-size:19px}
   #takeoffView .sub{color:var(--muted);font-size:12.5px;margin:0 0 12px;line-height:1.6}
@@ -276,7 +288,7 @@
   .shopSheet svg{width:100%;height:auto;display:block}
   .shopFoot{color:#555;font-size:12px;margin-top:10px;line-height:1.6}
   @media print{
-    #tabs,#picker,#controls,#frameControls,#panel,#view,#frameView,#takeoffView,#dwView,#formView,#slopeView,.shopBar{display:none!important}
+    #tabs,#picker,#controls,#frameControls,#panel,#view,#frameView,#takeoffView,#dwView,#formView,#concView,#slopeView,.shopBar{display:none!important}
     body,#shopView{background:#fff!important;padding:0;overflow:visible}
     .shopSheet{box-shadow:none;border-radius:0;max-width:none;margin:0;page-break-after:always}
   }
@@ -378,6 +390,7 @@
       <button id="tabSlope" role="tab" aria-selected="false" class="cat-neutral">車道斜率檢討</button>
       <button id="tabDw" role="tab" aria-selected="false" class="cat-neutral">門窗表</button>
       <button id="tabForm" role="tab" aria-selected="false" class="cat-doc">模板</button>
+      <button id="tabConc" role="tab" aria-selected="false" class="cat-doc">混凝土</button>
       <button id="tabRebar" role="tab" aria-selected="false" class="cat-doc">鋼筋</button>
     </div>
     <div id="picker">
@@ -461,7 +474,7 @@
       <div id="frameFsBar">
         <button id="framePanelBtn" aria-pressed="false">資訊</button>
         <button id="frameMatBtnTop" aria-pressed="false" aria-label="外觀材質展示：一鍵在3D展示各部位外觀材質（上方按鈕）">外觀材質展示</button>
-        <button id="frameCtrlBtn" class="on" aria-pressed="true" aria-label="收合下方選單">收合</button>
+        <button id="frameCtrlBtn" aria-pressed="false" aria-label="展開選單">展開選單</button>
         <button id="frameExitBtn">✕ 退出</button>
       </div>
       <div id="measureBar">
@@ -571,6 +584,23 @@
       <div id="fmTables"></div>
       <div id="fmNotes"></div>
     </div>
+    <div id="concView">
+      <h1>混凝土數量（分磅數・分樓層）</h1>
+      <p class="sub">依目前模型構件尺寸、平面軸距與牆段長度計算，全部以 m³ 計；牆面已扣除門窗開口（同模板分頁基準）。B棟以單戶計算後乘 6 戶（B1~B6 同型）。</p>
+      <div class="fmRule"><b>磅數依結構圖說：結構體（樑、柱、牆、版、樓梯、車道版、SRC柱、帽樑、新設排樁）fc'280 kg/cm²＝4000磅</b>（伸展／搭接表 fc'280、S5.01 SRC柱澆置280kg/cm²）；<b>R1~R6擋土牆 fc'210＝3000磅</b>（水保6-6a）；<b>PC fc'140＝2000磅</b>（水保6-6a PC t10、S3.01車道版下5cm 2000psi PC、空橋F1下5cm 2000psi PC）。原設計排樁磅數圖面未標明，另列待確認。</div>
+      <div id="ccCards" class="fmCards"></div>
+      <div class="tkBar" role="group" aria-label="混凝土數量篩選">
+        <button data-cckind="all" class="on" aria-pressed="true">全部</button>
+        <button data-cckind="4000" aria-pressed="false">只看4000磅</button>
+        <button data-cckind="3000" aria-pressed="false">只看3000磅</button>
+        <button data-cckind="2000" aria-pressed="false">只看2000磅</button>
+        <button data-cckind="drive" aria-pressed="false">只看車道</button>
+        <button data-cckind="retain" aria-pressed="false">只看擋土牆</button>
+        <button id="ccCsvBtn">下載 CSV</button>
+      </div>
+      <div id="ccTables"></div>
+      <div id="ccNotes"></div>
+    </div>
     <div id="slopeView">
       <h1>車道斜率檢討（AA段／BB段）</h1>
       <div class="tkBar" role="group" aria-label="高程方案切換">
@@ -587,11 +617,6 @@
       <h2><span class="bb">BB段（黃）</span>縱斷面與坡度</h2>
       <div id="slopeBB"></div>
       <div class="note" id="slopeVerdict" style="margin-top:16px"></div>
-      <p class="src">依據：車道中心線與高程同結構3D模型；重點高程2027-01-01 Yi確認：B棟1FL GL+120、A棟1FL GL+150、2FL GL+480，路面低於1FL防積水——B棟前方路面／B4轉角GL+100（低B棟1FL 20cm）、AA路面GL+130（低A棟1FL 20cm）、西入口降至GL+130並將坡道拉長至B5前方起坡（約34.6m、爬升3.50m、坡度約10.1%），架高跨過地面轉角，周遭地形順接無斷差；B6前方GL+58、舊木屋區GL+40維持。
-      坡道原設計Slope:1/7（S1.02貳層平面、A4.04坡道長2140cm、EL1658.5→1661.5連結點1FL+310）；延伸段結構形式（架高車道版／支撐）待確認，不計入鋼筋/模板數量。
-      AA段全長46.2m：B4轉角GL+100緩升至AA路面GL+130平段，東南端順接A棟1FL GL+150，周遭地形/停車平台/入口平台同步順接，結構3D模型同步設置；
-      舊木屋1~4＝建築圖A2.02全區配置圖二既有建築物C1/C2/C3（840×1400）與D1（1330×900，單位cm），由東向西編號，
-      位置依圖面相對B6棟列判讀換算至模型座標，量體高度未標示、平面示意。中心線長與舊木屋位置為判讀值，非放樣座標；縱斷面縱軸放大示意。</p>
     </div>
     <div id="rebarBar" style="display:none;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line)">
       <span style="font-weight:800">鋼筋</span>
@@ -666,6 +691,22 @@
   </div>
 
   <aside id="panel">
+    <div id="frameSearch">
+      <h3 style="margin-top:0">查找構件資訊</h3>
+      <input id="frameSearchInput" type="search" placeholder="搜尋樑／柱／牆／版／鋼構／樓梯／部位（例：外牆、DS1、H500、R3）" aria-label="搜尋構件資訊">
+      <div class="fsCats" role="group" aria-label="構件類別">
+        <button data-fscat="all" class="on" aria-pressed="true">全部</button>
+        <button data-fscat="樑" aria-pressed="false">樑</button>
+        <button data-fscat="柱" aria-pressed="false">柱</button>
+        <button data-fscat="牆" aria-pressed="false">牆</button>
+        <button data-fscat="版" aria-pressed="false">版</button>
+        <button data-fscat="鋼構" aria-pressed="false">鋼構</button>
+        <button data-fscat="樓梯" aria-pressed="false">樓梯</button>
+        <button data-fscat="部位" aria-pressed="false">部位</button>
+      </div>
+      <div id="frameSearchResults"></div>
+      <p class="sub">點搜尋結果或下方平面圖構件，跳到該構件資訊；平面圖模式可切換選樑／選柱／選牆／選版／選鋼構。</p>
+    </div>
     <h2 id="panelTitle">F B5A 基礎樑</h2>
     <p class="sub" id="panelSub">依結構圖 S2.01 判讀建模，單位：cm</p>
 
@@ -674,6 +715,9 @@
       <span style="font-size:12.5px;color:var(--muted)">平面圖模式</span>
       <button id="planModeBeam" class="on" aria-pressed="true">選樑</button>
       <button id="planModeCol" aria-pressed="false">選柱</button>
+      <button id="planModeWall" aria-pressed="false">選牆</button>
+      <button id="planModeSlab" aria-pressed="false">選版</button>
+      <button id="planModeSteel" aria-pressed="false">選鋼構</button>
     </div>
     <figure class="box" id="planBox">
       <button id="planZoomBtn" aria-label="放大檢視平面圖">放大檢視</button>
@@ -697,8 +741,7 @@
     <h3>圖例</h3>
     <ul class="legend" id="legend"></ul>
 
-    <div class="note"><b>確認（2026-12-30）：</b>A棟1F共用基座、2F起分A2棟（寬1220）/A1棟（寬810）、棟距300cm，鋼構中間不連結（建築圖二層平面/立面/剖面A4.02·A4.03/屋頂平面圖）；樓高2FL-3FL 320、3FL-4FL 320、4FL-MFL 300、建築高度1225/1580，牆高同步修正；北側山牆方管烤漆+5+5mm強化膠合玻璃；老虎窗依0519風格圖外觀形式以5cm×5cm方管框架自斜屋面延伸凸出（前面直立窗面＋兩側頰牆＋微斜頂，A2/A1/B棟兩側坡面，位置尺寸判讀示意）；A1棟左側前端（靠A2棟）鋼柱先前遺漏已補上：S1.03/屋頂平面左上綠色H同位，RC柱位C3、2F起SC1 H-350x350x12x19，A2前端列EC2柱位同理補齊SC1；A1棟右側（X5線）鋼柱確認有：S1.03參層/肆層/夾層/屋頂平面X5×Y1、Y2、Y3均標SC1（3F H-350x350x12x19+2PL19 SN490、4F~RF H-350x350x12x19），屋頂平面圖綠色H同位，模型保留並標註；門窗開口依A5.01門窗圖代號尺寸逐一對照（W1更正60×200、W2 60×110窗台110、DW1 300×250、DW2 400×250等），開口內無網筋；樓梯編號ST-A2/A1/B共8座比照樑筋分頁（A2/B內側RC梯S3.01樓梯詳圖BAR-A/B/C套表，施工圖/撿料計入；A1棟為鋼梯A4.04詳圖2/3/6、2F→3F，2027-01-01 Yi更正刪除原RC梯資料，鋼梯不計鋼筋/模板、另列鋼構分頁；內側樓梯查核：A2內側安全梯RC梯（A4.01、S3.01）、B內側安全梯RC梯（A4.02詳圖1、S3.01）、A1內側樓梯RC梯形式（A4.02詳圖2、A4.01安全梯、S3.01）目前未列計待確認）；預壘排樁核對（變更圖說S-01/S-06控制點座標與A棟外牆角點P1~P9疊圖逐支計算，淨距＝樁邊至外牆面）：【結論：原設計後半段與結構體無衝突】後半段O32~O62全數在外牆外側，最小淨距O32≈29cm，其後漸增（O40≈34、O50≈163、O62≈362cm）；O27~O31沿斜牆段淨距約25~28cm亦無重疊。真正最貼牆的是前半段東南角O12~O15（O13≈1cm幾乎貼牆、O12/O14≈4cm），放樣偏差須特別注意朝建築側≤2cm（S-06註3）。新設排樁D60@60共54支（Y1側A1~A10／X1側B1~B44，B43~B44間距68）、樁長12m含帽樑60×60（頂EL1661.80／底EL1661.20）、樁底EL1649.80、開挖底EL1658.10深370cm、入岩≥180cm、自立式不設地錨；鋼軌樁（S1.01左上保留樹南側，非原R2水保組）：JIS-50kg@40cm、L=9.0m、襯5分木板，平面紅點斜線逐支判讀約42支，剖面a-a樁頂現況EL1661.04、最終開挖面+1656.6開挖深440、入土460、距結構0~330，保留樹為紅檜（平面橢圓保護區＋3D紅檜外觀，位置判讀），整體結構／排樁分頁可開關；原設計排樁D50@50共62支（O1~O62）、樁長13m（樁底約EL1649.0~1651.1，依GL南1664.1→北1662.0判讀）、附地錨12支示意（單層、間距≤300cm、傾角20°、自由長約500cm＋錨碇長≥600cm、全長約11m、5-12.7mm鋼絞索設計拉力25T，位置依S4.01/S4.02判讀僅供參考）。<br><b>判讀待確認：</b>樑依結構圖配筋圖 S2.01／S2.02／S2.03 逐支判讀，外牆樑 FWB／WB 依 S3.01「1F 30cm外牆配筋」詳圖（上下各 4-#7、箍筋 #4@15，FWB 另有腰筋 2×4-#4）；東北角 FCB 依 S1.01 註4 由鄰梁延伸判讀；Fb0（30×185）配筋已由S2 1151207修正版CAD文字圖層確認（上3-#7、下3-#7、腰筋2x5-#4、箍筋#4@15）並補入模型與撿料；CS1 為 15cm 版（S3.01），非樑，不列入樑清單；A棟 2層平面 S1.02 未標 b1（尺寸表 b1 25×40 疑與平面及 S2.01 的 2 b0 25×40 為同一支，待確認），故 2層平面不畫 b1、清單以 b0 列入，F層 Fb1 則照 S1.01／S2.02 列入。柱筋依 S3.01 柱表（1層 C1 14-#8、C2 16-#8、C3 16-#8、EC1 14-#7、EC2 12-#7、EC3 14-#7、EC4 12-#7、EC5 圓柱 12-#7；2F改鋼構柱SC1（S1.02尺寸表SC1 H-350x350x12x19(650x600) SN490+RC），無RC柱筋；箍筋 #4@10）；A棟柱筋一律到2FL版收頭（FG頂至2FL版面一整層，不半高結束）：C1/C2/C3/EC1~EC5上去到2FL版做收頭，主筋在2FL版內彎鉤錨定（上端90°彎鉤12db判讀）不再往上續接RC柱，3D/施工圖標示、撿料單一長度計入、不計搭接/續接器，整體合併模式柱顯示到2FL版收頭為止，2FL版面預埋定位版PL25+4-M32錨栓改接鋼構柱SC1；SC1為SRC柱（S5.01：混凝土650×600內包H-350×350×12×19型鋼、主筋14-#8、箍筋/繫筋#4@100、STUD 19φ×115@150與19φ×76@150、柱底鈑PL25、4-M32錨栓、澆置280kg/cm2混凝土，S1.02尺寸表SC1為H-350×350×12×19(650×600) SN490+RC），已補進柱筋/整體/施工圖/撿料單，型鋼/續接/錨栓另列備註不計鋼筋重，位置與數量依平面判讀（B棟每戶6支，S1.04壹層Y7/Y6/Y5×X6/X7粉紅SC1；Y5a平台角柱H200非SC1）；SC2柱基座配筋12-#6、#3@100（S5.01 D圖，更正舊判讀#4@100）列料單備註列；空橋已接上（下方「空橋」開關，平面/3D同步）：建築走道經Y6通道接B1/B2南側平台，橋面DS1版150 DECK+RC＋縱樑H-350x175x7x11 SN400兩跨（S1.02），橋端10cm伸縮縫接B平台/車道，橋寬190判讀、欄杆無詳細圖說（2027-01-01查建築/結構圖，僅A棟北緣車道邊標「金屬欄杆」A2.02/A2.04/A4.03，模型鋼管欄杆示意待確認）：S1.01右上A棟東北角EC5外往東北3對共6支F1獨立基礎130×130×40（基礎尺寸表）、基礎底GL下140＋5cm 2000psi PC（S3.01獨立基礎配筋詳圖表H=145、As1/As2上下層均#4@20雙向）、RC柱墩50×50主筋12-#6箍筋#3@100（S5.01 D柱配筋圖）、SC2 H-200×200×8×12 SN400底鈑BASE PL24 400×400＋8-M27 A.B.埋入550＋30mm無收縮水泥砂漿（S5.01 C圖）；平面間距圖面未標，依S1.01比例判讀縱向約390cm/橫向約165cm/首對距東北角約140cm，待確認非放樣尺寸。B棟與空橋連結處平台確認有：每戶2F南側露台（空中通道）（建築圖B1~B6二層平面、S1.04貳層平面寬191×長765），材質DS1版150 DECK+RC（S1.04尺寸表）、南緣/兩側H400（H-400×200×8×13 SN400）、SC1柱、10cm伸縮縫置中分開（S1.04註），模型於B1~B6每棟南側2F全段標示、棟間同寬同高程連通直通到底（2026-12-31使用者確認：B1靠空橋側有平台、其他棟也要加上、可以直通到底）。R1~R6擋土牆位置已全部重新確定（2026-12-31，下方「R1~R6擋土牆」開關，混凝土半透明＋鋼筋）：依水保圖6-5擋土牆配置圖牆線/樁號量測、6-1/5-3校核、建築圖A2.02與結構圖S1.01/S1.04柱位整合。R2 L63.0m由東端0K+000回折4.7m、沿A棟南側30.0m、沿西側28.3m至西北端0K+063銜接R3，牆心距A基礎面2.25m、趾尖貼基礎面不侵入，新設排樁在底版下方；R1 L36.7m平行在R2踵版後方上層（南段13.6m+西段23.4m，對應R2樁號約0K+021~0K+057，起訖銜接R2，牆頂最高EL1665.6），R1/R2均不吃結構體。R3/R4之間為車道（水保6-5＋建築A2.02確認）：R3 L20.0m為私設通路坡道Slope:1/7西南側直線牆，東南端0K+000銜接R1/R2、西北端0K+020至西側車道入口南側，底版較長的趾版E155朝北東車道內、與R4相對（2026-12-31使用者更正：R3/R4底版較長的部分都朝車道內，R4較長的踵版G177朝南西車道內）、踵G0在南西外側且踵邊與牆背齊平；模型趾向固定北東，底版車道側緣橘線＋標籤標示，牆頂EL1660.4→1658.3；R4 L23.0m為繞圓形廣場（保留樹橢圓區）北側的弧形牆（2026-12-31再確認修正：原模型誤置於停車格南緣一線、距結構體過遠），東端0K+000銜接建築構造、貼近A棟西北角北牆面（牆心距北牆面約1.4m、踵版尖淨距約1.2m，判讀）、弧段距紅檜保留樹幹約1.6m（2027-01-01紅檜移至車道與R4之間後；踵尖平面投影約重疊0.36m、埋深待複核）、往西北沿停車格南緣至0K+023，趾E70朝北停車/車道平台（+1658.4）、底版較長的踵版G177朝南西車道內（與R3相對，兩牆較長部分都朝車道內），牆頂東EL1661.1→西EL1657.8；與R3最小牆距約10.3m、東端距R3東南端約10.8m、西北端距R3西北端約11.9m；兩牆西北端不相接，中間留車道入口（+1658.5），坡道往東南爬升至圓形廣場接A棟2FL車道；坡道段車道版t60已加入模型（S3.01）。R5 L9.0m（2026-12-31依使用者CAD圖紅線修正：西端近A棟東北角車道現況1660.97、EC5東端柱東北約2.6m，先小段往東、主段往東北沿現況1659.43/1659.48至#9/P2附近1659.75，東端小折向南約1.2m；走向西南-東北偏東西向（約東偏北43°），非舊版北偏東25°南北向；西北側景觀+1658.4低側、東南側自然坡1662.01/#12側高側；空橋基礎不動，R5在F1東側、趾尖不碰F1），趾E160朝西北前側、踵G130朝東南擋土側（6-6a標準圖擋土側在踵版G側、趾版E在前側、6-6c展開圖0K+000至0K+009 H3.35/h2.50），牆頂EL1659.4、底版底EL1656.05。R6 L75.0m西端B封牆沿B1~B6北側主段68.0m、東北角回折7.0m，牆心在B北牆面北側3.8m，底版在前方木平台下方、踵尖距B北側SC1柱位面約0.5m，牆頂EL1658.0。配筋依6-6a（R1④D13@30/⑥D16@20；R2/R3①②D25@20/⑥⑦D22@20/③④⑤⑧⑨D13@20；R4/R5/R6①②⑥⑦D22@20/③④⑤⑧⑨D13@20；矮牆H0.25~0.50 t0.15），底版依6-6a各部尺寸表（R2 T310趾210/牆30/踵70、R3 T185趾155/牆30/踵0、R4 T280趾70/牆33/踵177、R5 T320趾160/牆30/踵130、R6 T410趾30/牆44/踵306、R1底寬51~108；fc'210、PC t10 fc'140），模型牆線長R1 37.0/R2 63.0/R3 19.5/R4 23.0/R5 9.0/R6 74.9m，鋼筋抽稀40cm、位置高程判讀非放樣尺寸；擋土牆材質改清水模混凝土色（2026-12-31指定，取代0519深色石材），牆面φ10cm PVC洩水孔及排水器@2.0m²設一處（水保6-6a R1詳圖/R2~R6標準圖，模型水平@1.7m×垂直@1.0m交錯共265處）；SC2單支頁可用「端部柱筋」看端部示意（以 C1 為例）；柱筋 #8 一般伸展 ld=121cm、柱搭接 157cm、#7 柱搭接 137cm（柱搭接表，乙級，fc'280、fy4200）；A棟柱筋與B棟SC1 SRC柱筋均到2FL收頭、不計搭接/續接器（2027-01-01查S1.04尺寸表：SC1(1F) H-350x350x12x19(650x600) SN490+RC為SRC，SC1(2F)+2PL19、SC1(3F~RF)均純鋼SN490無+RC；S5.01 B柱配筋圖14-#8、#4@100。B棟無一般RC柱，SC2/SPC1為純鋼H200無柱筋；B棟1F鋼構柱顯示補齊（2027-01-01 Yi指出）：SC1 SRC內包H-350型鋼芯在柱筋/整體改紅橘色、混凝土半透明，整體結構型鋼芯歸鋼構群組（「只看鋼構」含1F），平台角柱改H形斷面，鋼構分頁新增B棟SC1（1F SRC）與B棟平台角柱H200（1F）單體；原模型B棟柱筋誤往2FL上錯開續接已修正，收頭彎鉤12db為判讀）。伸展／搭接長度依結構圖伸展/搭接表（fc'280、fy4200，乙級搭接）套主筋號數，上層用頂層值、下層用一般值為判讀假設，單支樑頁標尺寸線；整體結構同時顯示樑筋（主筋＋腰筋，箍筋抽稀約每45cm一道）與柱筋，樑筋／樑箍筋／搭接／柱筋／混凝土各自可開關；搭接位置依 S7.03 鋼筋標準圖：地梁（F層）上層在支承兩側各 0.25L、下層在跨度中央 0.5L；大梁（2層 B/G）上層在跨度中央（距支承 0.3ln）、下層在支承附近；小梁（b）上層中央（ln/4）、下層支承兩側 ln/5～2ln/5；樑跨度小於鋼筋長度一半時不得搭接（圖面附註）。整體搭接以橘色段標每支樑上下層搭接區間（上層頂層值、下層一般值、錯開示意），長度標籤只標目前選取樑、其餘以色段表示；圖面連續樑標註交疊處（端部／中央支數、加強筋長度）為判讀值，樑長為推估示意，主筋兩層配置、保護層與端部錨定彎鉤為示意，鋼筋直徑略放大以利辨識。東南側幾何依 S1.01 修正：EC4 以南 FWB 斜向內縮至 EC3、其南沿 EC3 線直下至東南角 EC3，FB5 上跨東端止於斜段、下跨與最下排 FWB 東端止於 EC3 內縮線（原突出外牆線已修正，撿料長度同步重算）；柱繫筋 #4 依 S3.01 柱表斷面圖逐柱判讀（C1 直向1支、C2十字2支、C3 直向2支＋橫向1支、EC1 橫向1支、EC2 直向1支、EC3 十字2支、EC4 橫向1支且斷面另有直向線判讀待確認未計入、EC5 十字2支）與 S7.04 詳圖8（間距同箍筋 #4@10、一端135°一端90°彎鉤各6db）繪入單支柱頁與整體結構並計入撿料單；EC4 斷面依柱表更正為 60×60。牆筋依S3.01：1F 30cm外牆外側垂直#5@10／內側垂直#5@15／水平#4@15雙面（外側保護層7.5cm、內側4cm，FWB 40×170下、WB 40×70上，牆高至2FL版）、1FL水箱剖面牆厚20cm垂直#4@10／水平#5@10雙面＋底角4-#5補強、電梯牆T=15cm #4@15（V）／#4@15（H）雙面且水平筋須伸展至柱內ld；二樓有牆筋：建築圖二層平面圖圖面說明6「雙線表示結構RC.WALL（內、外牆均為15cm）」、7「斜線表示1/2磚牆」，2F僅A2/A1兩量體（建築圖A2.04，牆看建築圖不用結構圖推），外牆8段、電梯井A1東北角，配筋套用S3.01結構牆配筋T=15cm #4@15（V/H）雙面判讀（一般15cm結構牆無另詳圖），牆高2FL至3FL 320cm（立面/剖面圖），S1.03參層雖為鋼構H樑＋SC1柱＋DS1版、牆體仍為RC15非輕隔間；二樓內牆雙線RC15已依A2.04逐段計入11段（A2臥室/廚房門廳/浴室/樓梯間、A1無障礙廁所/備品室/樓梯間牆，#4@15雙面，段長判讀、門開口逐處依門窗編號），斜線1/2磚牆本層未見、不計鋼筋；三、四樓有牆：建築圖A2.05三層／A2.06四層雙線RC.WALL 15cm（內、外牆均15cm），3F/4F外牆（A1/A2兩棟各8段）、內牆（3F 8段/4F 9段，依A2.05/A2.06對照S1.03軸線逐段）、3F A1東北角電梯牆（4F未見電梯井）均RC15 #4@15雙面判讀計入，斜線1/2磚牆未見不計、未標輕隔間，S1.03參/肆層鋼構層牆仍RC15，4F牆高4FL至MFL 300cm（立面/剖面圖），MFL以上山牆斜頂未另計；B棟牆依建築圖B1~B6棟(別墅區)一、二層／三層平面：外牆/內牆雙線RC.WALL 15cm，單戶外牆1~3F各4段、內牆8段（1F客餐廳浴廁樓梯、2F臥室浴室、3F客廳臥室浴室，西側陽台欄杆非牆，夾層山牆未另計），#4@15雙面判讀，B1~B6同型單戶計量；牆筋分頁切換樓層（F層／2層／3層／4層／B棟）分別顯示，2FL以上（A棟2F／3F／4F及B棟各層）逐面牆獨立展示（選單／平面點選單面，3D顯示該面實際長度與其全部開口逐處標註，不再同厚度合併平均），整體結構逐層疊至屋簷顯示，施工圖與撿料計入A棟2層/3層/4層與B棟牆（撿料B棟樑柱牆皆單戶數量，全案乘6戶）；開口補強依S7.05詳圖12牆開口補強配筋標準圖（四周2-#5置牆兩側、45°斜筋2-#5置牆中央單層、伸展40db≧60cm，開口依建築圖平面門窗編號+A5.01門窗圖逐處尺寸）、轉角補強依S7.04詳圖2鋼筋混凝土牆相交處配筋圖（a/c=12db、b/d=ld，補強筋較主筋大一號）、固定筋#3@&lt;150cm（S7.04詳圖1）。版筋依S3.01：FS1 40cm／FS2 40cm／FS1A 30cm／1~2 S1・S2・S3 15cm／CS1 15cm，短向/長向上下層號數間距判讀（FS2短向#4@10長向#4@15、S2短向#4@12.5長向#4@20，其餘詳版筋頁），版位置依S1.01/S1.02平面版編號判讀、S4暫依S2待確認。請以原圖說為準，不作施工依據。</div>
-    <p class="src">來源：S2 1151207修正版CAD（樑柱配筋核對，Fb0/F b1B差異已同步）、杉林溪度假木屋新建-結構圖（24頁）S1.01／S1.02／S1.04 結構平面、S2.01／S2.02／S2.03 樑配筋圖、S3.01 其他配筋圖（外牆 FWB／WB、1F 30cm外牆、1FL水箱、電梯牆T=15cm結構牆配筋、FS1/FS2/FS1A/S1~S3/CS1版）、建築圖A2.03一層／A2.04二層平面圖（圖面說明6結構RC.WALL內外牆15cm／7為1/2磚牆，1F/2F牆位置依據，牆看建築圖不用結構圖推）、建築圖A2.05三層／A2.06四層平面圖（3F/4F牆位置依據：A1/A2兩棟、對照S1.03參/肆層X1-X5/Y1-Y4軸線，磚牆斜線未見）、建築圖B1~B6棟(別墅區)一、二層／三層及夾層平面圖（B棟牆位置依據，內外牆15cm）、S1.03參層/肆層鋼構平面、S5.01 鋼構接合圖（SC1 SRC柱、SC2柱基座）、S7.04詳圖1/2（固定筋、牆相交轉角）、S7.05詳圖12（牆開口補強）。平面為簡化重繪（柱位／樑線），位置依原平面圖判讀。</p>
+    
   </aside>
 </div>
 <div id="planZoom" role="dialog" aria-modal="true" aria-label="平面圖放大檢視">
@@ -867,7 +910,7 @@ var beamSel=document.getElementById('beamSel');
 var cur={floor:'AF',beam:null};
 var curTab='single',curCol='C1';
 var beamState={floor:'AF',beam:'B5A'},colState={floor:'AF',col:'C1'}; /* 樑筋/柱筋各自獨立狀態 */
-var frameState={floor:'AF',mode:'beam',beam:null,col:null,merge:true}; /* 整體結構：A棟+B棟同時顯示，樓層逐層開關 */ /* 整體結構獨立狀態：自己的樓層/選樑選柱模式/選取，不帶樑筋頁或柱筋頁的選擇 */
+var frameState={floor:'AF',mode:'beam',beam:null,col:null,wall:null,slab:null,steel:null,part:null,stair:null,merge:true}; /* 整體結構：A棟+B棟同時顯示，樓層逐層開關 */ /* 整體結構獨立狀態：自己的樓層/選樑選柱模式/選取，不帶樑筋頁或柱筋頁的選擇 */
 
 function beamObj(a){
   return {id:a[0],w:a[1],d:a[2],top:[a[3],a[4],a[5]],bot:[a[6],a[7],a[8]],
@@ -1616,6 +1659,10 @@ function drawPlan(){
     document.getElementById('planModeBeam').setAttribute('aria-pressed',String(mode==='beam'));
     document.getElementById('planModeCol').classList.toggle('on',mode==='col');
     document.getElementById('planModeCol').setAttribute('aria-pressed',String(mode==='col'));
+    [['planModeWall','wall'],['planModeSlab','slab'],['planModeSteel','steel']].forEach(function(p){
+      var b=document.getElementById(p[0]);if(!b)return;
+      b.classList.toggle('on',mode===p[1]);
+      b.setAttribute('aria-pressed',String(mode===p[1]));});
   }
   function el(n,at,parent){var e=document.createElementNS(NS,n);
     for(var k in at)e.setAttribute(k,at[k]);(parent||svg).appendChild(e);return e;}
@@ -2204,6 +2251,81 @@ function drawPlan(){
       stroke:'#bae6fd','stroke-width':1.4},sg2);
     stext(452,228,'A1棟鋼梯 A4.04（北側外・2F→3F）','#7dd3fc',12.5);
   }
+  if(curTab==='frame'&&(mode==='wall'||mode==='slab'||mode==='steel')){
+    /* 資訊平面圖選牆/選版/選鋼構（比照選樑/選柱）：點構件跳相關資訊 */
+    var og2=el('g',{});
+    function oclick(g,kind,id,fl){
+      g.setAttribute('tabindex','0');g.setAttribute('role','button');
+      g.addEventListener('click',function(){frameSelect(kind,id,fl,true);});
+      g.addEventListener('keydown',function(e){
+        if(e.key==='Enter'||e.key===' '){e.preventDefault();frameSelect(kind,id,fl,true);}});}
+    if(mode==='wall'){
+      wallSegs(planFloor).forEach(function(sg){
+        var isSel=frameState.wall===sg.type;
+        var g=el('g',{class:'wallseg clickable'+(isSel?' hl':''),
+          'aria-label':'選擇'+WALLSPEC[sg.type].name},og2);
+        var ln=el('line',{x1:sg.x1,y1:sg.y1,x2:sg.x2,y2:sg.y2},g);
+        ln.style.stroke=isSel?'#ff8c2e':wallColor(sg.type).main;
+        ln.style.strokeWidth=isSel?'9':'6';ln.style.opacity='.9';
+        el('line',{x1:sg.x1,y1:sg.y1,x2:sg.x2,y2:sg.y2,class:'hit'},g);
+        var t=el('text',{x:sg.lx,y:sg.ly,'text-anchor':'middle'},g);
+        t.style.fill=isSel?'#ffb454':wallColor(sg.type).h;
+        t.textContent=sg.lab||WALLSPEC[sg.type].name;
+        oclick(g,'wall',sg.type,planFloor);});
+    }else if(mode==='slab'){
+      var bays2=slabBays(planFloor);
+      if(!bays2.length){
+        var nt=el('text',{x:320,y:280,'text-anchor':'middle',fill:'#93a3b8','font-size':14},og2);
+        nt.textContent='此樓層版為 DS1/S0，請用上方查找（搜尋 DS1 或 S0）';
+      }
+      bays2.forEach(function(b){
+        var isSel=frameState.slab===b.id;
+        var g=el('g',{class:'seg clickable','aria-label':'選擇'+b.id+'版'},og2);
+        var r=el('rect',{x:Math.min(b.x1,b.x2),y:Math.min(b.y1,b.y2),
+          width:Math.abs(b.x2-b.x1),height:Math.abs(b.y2-b.y1)},g);
+        r.style.fill=isSel?'rgba(255,140,46,.45)':'rgba(45,212,191,.16)';
+        r.style.stroke=isSel?'#ffb454':'#2dd4bf';r.style.strokeWidth=isSel?'3':'1.6';
+        var t=el('text',{x:(b.x1+b.x2)/2,y:(b.y1+b.y2)/2,'text-anchor':'middle'},g);
+        t.style.fill=isSel?'#ffb454':'#5eead4';t.style.fontWeight='700';
+        t.textContent=b.id;
+        oclick(g,'slab',b.id,planFloor);});
+    }else{ /* steel */
+      var spts2=[],sseen2={};
+      plan.cols.forEach(function(c){
+        if(planFloor==='BF'?c[2]!=='SC1':(c[2]!=='C1'&&c[2]!=='C2'))return;
+        var k=c[0]+','+c[1];if(sseen2[k])return;sseen2[k]=1;spts2.push(c);});
+      [['gx',0,1],['gy',1,0]].forEach(function(cfg){
+        var groups2={};
+        spts2.forEach(function(c){(groups2[c[cfg[1]]]=groups2[c[cfg[1]]]||[]).push(c);});
+        Object.keys(groups2).forEach(function(k){
+          var arr=groups2[k].sort(function(a,b){return a[cfg[2]]-b[cfg[2]];});
+          for(var i=0;i<arr.length-1;i++){
+            if(Math.abs(arr[i+1][cfg[2]]-arr[i][cfg[2]])>230)continue;
+            var g=el('g',{class:'seg clickable','aria-label':'選擇 H500鋼大樑'},og2);
+            var ln=el('line',{x1:arr[i][0],y1:arr[i][1],x2:arr[i+1][0],y2:arr[i+1][1]},g);
+            ln.style.stroke=frameState.steel==='H500'?'#ff8c2e':'#ffa31a';
+            ln.style.strokeWidth='7';ln.style.opacity='.85';
+            el('line',{x1:arr[i][0],y1:arr[i][1],x2:arr[i+1][0],y2:arr[i+1][1],class:'hit'},g);
+            oclick(g,'steel','H500',planFloor);}});});
+      spts2.forEach(function(c){
+        var colId2=planFloor==='BF'?'B-SC1-2F':'A-SC1-2F';
+        var g=el('g',{class:'colseg clickable','aria-label':'選擇 SC1鋼柱'},og2);
+        var r=el('rect',{x:c[0]-9,y:c[1]-9,width:18,height:18,class:'col'},g);
+        r.style.fill=frameState.steel===colId2?'#ff8c2e':'#ff5a3c';
+        r.style.stroke='#ffb59d';
+        var t=el('text',{x:c[0]+13,y:c[1]-11},g);
+        t.textContent='SC1';t.style.fill='#ff8a70';
+        oclick(g,'steel',colId2,planFloor);});
+      if(planFloor!=='BF'){
+        var gg2=el('g',{class:'seg clickable','aria-label':'選擇 A1棟鋼梯'},og2);
+        var rr2=el('rect',{x:410,y:238,width:84,height:18},gg2);
+        rr2.style.fill=frameState.steel==='A1-STAIR'?'rgba(255,140,46,.45)':'rgba(56,189,248,.30)';
+        rr2.style.stroke='#38bdf8';rr2.style.strokeWidth='2.4';
+        var tt4=el('text',{x:452,y:228,'text-anchor':'middle'},gg2);
+        tt4.textContent='A1棟鋼梯 A4.04';tt4.style.fill='#7dd3fc';
+        oclick(gg2,'steel','A1-STAIR',planFloor);}
+    }
+  }
   if(plan.axis){
     var t=el('text',{x:320,y:545,'text-anchor':'middle',fill:'#93a3b8','font-size':12});
     t.textContent=plan.axis;
@@ -2216,6 +2338,12 @@ function drawPlan(){
   document.getElementById('planCap').innerHTML=curTab==='frame'
     ?(mode==='beam'
       ?'整體結構獨立選取（不帶樑筋/柱筋頁的選擇）：橘色＝整體結構目前所選樑；<b style="color:var(--accent)">點平面樑只在整體結構 3D 高亮</b>，點 3D 模型樑才跳樑筋頁；右上青綠長條＝空橋橋面DS1版＋H350兩跨（S1.02）、粉紅F1×6＝空橋基礎130×130×40（間距約390/橫向約165判讀）；下方「空橋」可開關；北側青綠長條＝CS1懸臂版整塊（WB/B11/CS1/B12/B13/FCB整排，西端收在WB/B7交點柱、不往西延伸）、左上灰帶＝車道坡道、綠線＝H1/弧形車道牆（接H1在2FL環繞紅檜580、東延至A棟版緣）；藍色踏階帶＝A1棟鋼梯平面位置（A4.04詳圖2＋A2.05：北側外牆外沿牆直跑，9@27＋平台120＋9@27、寬120，2F→3F，整體3D已加）判讀示意。簡化重繪，不按比例。'
+      :mode==='wall'
+      ?'選牆模式：<b style="color:var(--accent)">點平面任一面牆跳該牆資訊</b>（牆厚/牆高/配筋/用量），橘色＝目前選取牆型；上方查找也可搜尋牆。簡化重繪，不按比例。'
+      :mode==='slab'
+      ?'選版模式：<b style="color:var(--accent)">點平面任一版區跳該版資訊</b>（版厚/配筋/用量），橘色＝目前選取版；DS1/S0/車道版用上方查找。簡化重繪，不按比例。'
+      :mode==='steel'
+      ?'選鋼構模式：<b style="color:var(--accent)">點紅橘SC1柱、橘色H500樑線或A1鋼梯跳鋼構資訊</b>；其他鋼構（H300/H350/H400/H450/H488/SPC1/SC2/DS1）用上方查找。簡化重繪，不按比例。'
       :'整體結構獨立選取（不帶樑筋/柱筋頁的選擇）：橘色＝整體結構目前所選柱；<b style="color:var(--accent)">點平面柱只在整體結構 3D 高亮</b>，點 3D 模型柱才跳柱筋頁。簡化重繪，不按比例。')
     :(curTab==='column'
       ?'橘色＝目前所選柱類型位置（同編號多處全部標示）；<b style="color:var(--accent)">直接點平面上任一支柱（或其編號）</b>，就切換該柱配筋。簡化重繪，不按比例。'
@@ -5396,6 +5524,8 @@ function initFrame(){
     }
     if(hit&&hit.object.userData.partId){
       showPartDetail(hit.object.userData.partId,hit.object.userData.partName);
+      frameState.mode='part';frameState.part=hit.object.userData.partId;
+      drawPlan();renderFramePanel();
     }else if(hit&&!frameMatOn&&hit.object.userData.colType){
       frameState.col=hit.object.userData.colType;
       colState={floor:hit.object.userData.floor||cur.floor,col:hit.object.userData.colType};
@@ -5447,6 +5577,84 @@ function frameHighlight(){
     m.material.opacity=sel?0.88:(m.userData.srcCol?0.20:0.34);}
     m.visible=frameSteelMode!=='steel'&&frameFloorShow[m.userData.ff];
   });
+}
+/* ===== 結構3D資訊查找（比照樑、柱）：搜尋牆/版/鋼構/樓梯/部位，
+   平面圖在資訊面板內點選，點構件跳相關資訊 ===== */
+var frameSearchCat='all';
+function frameSearchIndex(){
+  var idx=[];
+  ['AF','A2','BF'].forEach(function(fl){
+    DATA[fl].beams.forEach(function(a){
+      idx.push({kind:'beam',cat:'樑',id:a[0],floor:fl,
+        label:dispName(a[0],fl)+' 樑 '+a[1]+'×'+a[2],
+        sub:DATA[fl].name,key:(a[0]+' '+dispName(a[0],fl)+' 樑 '+DATA[fl].name).toLowerCase()});});});
+  Object.keys(COLSPEC).forEach(function(t){
+    idx.push({kind:'col',cat:'柱',id:t,floor:t==='SC1'?'BF':'AF',
+      label:t+' 柱 '+COLSPEC[t][0]+'×'+COLSPEC[t][1],
+      sub:t==='SC1'?'B棟1F SRC柱':'A棟1F柱',key:(t+' 柱').toLowerCase()});});
+  Object.keys(WALLSPEC).forEach(function(t){
+    idx.push({kind:'wall',cat:'牆',id:t,floor:WALLSPEC[t].floor,
+      label:WALLSPEC[t].name,sub:'牆厚'+WALLSPEC[t].t+'cm・牆高'+WALLSPEC[t].h+'cm',
+      key:(t+' '+WALLSPEC[t].name+' 牆').toLowerCase()});});
+  Object.keys(SLABSPEC).forEach(function(t){
+    idx.push({kind:'slab',cat:'版',id:t,floor:/^FS/.test(t)?'AF':'A2',
+      label:t+' 版 t'+SLABSPEC[t].t,sub:SLABSPEC[t].src,
+      key:(t+' 版').toLowerCase()});});
+  idx.push({kind:'slab',cat:'版',id:'DRIVE',floor:'A2',label:'車道版 t60',
+    sub:'S3.01 2F車道版 #5@15雙層雙向',key:'drive 車道版 版'});
+  Object.keys(STEEL_MEMBERS).forEach(function(t){
+    var m=STEEL_MEMBERS[t];
+    idx.push({kind:'steel',cat:'鋼構',id:t,floor:m.bld==='B'?'BF':'A2',
+      label:m.name,sub:m.sec+'・'+m.mat,key:(t+' '+m.name+' '+m.sec+' 鋼構').toLowerCase()});});
+  STAIRS.forEach(function(st){
+    idx.push({kind:'stair',cat:'樓梯',id:st.id,floor:st.floor,
+      label:st.name,sub:st.pos,key:(st.id+' '+st.name+' 樓梯').toLowerCase()});});
+  Object.keys(PART_INFO).forEach(function(t){
+    idx.push({kind:'part',cat:'部位',id:t,floor:frameState.floor,
+      label:PART_INFO[t].name,sub:'部位詳細（配筋／高程／依據／計量）',
+      key:(t+' '+PART_INFO[t].name).toLowerCase()});});
+  return idx;
+}
+function frameSelect(kind,id,floor,openPanel){
+  if(floor)frameState.floor=floor;
+  frameState.mode=kind;
+  if(kind==='beam')frameState.beam=id;
+  if(kind==='col')frameState.col=id;
+  if(kind==='wall')frameState.wall=id;
+  if(kind==='slab')frameState.slab=id;
+  if(kind==='steel')frameState.steel=id;
+  if(kind==='part')frameState.part=id;
+  if(kind==='stair')frameState.stair=id;
+  var fs=document.getElementById('floorSel');
+  if(fs&&frameState.floor)fs.value=frameState.floor;
+  frameHighlight();drawPlan();renderFramePanel();
+  if(openPanel){
+    document.body.classList.add('frame-panel-show');
+    syncFrameFsButtons();
+    var st=document.getElementById('specTable');
+    if(st)st.scrollIntoView({block:'start'});
+  }
+}
+function renderFrameSearch(){
+  var box=document.getElementById('frameSearchResults');if(!box)return;
+  var q=(document.getElementById('frameSearchInput').value||'').trim().toLowerCase();
+  var list=frameSearchIndex().filter(function(r){
+    if(frameSearchCat!=='all'&&r.cat!==frameSearchCat)return false;
+    if(q&&r.key.indexOf(q)<0&&r.label.toLowerCase().indexOf(q)<0)return false;
+    return true;});
+  var shown=list.slice(0,60);
+  box.innerHTML=(shown.length?shown.map(function(r,i){
+    return '<button class="fsItem" data-fsi="'+i+'"><span class="fsCat">'+r.cat+'</span>'+
+      '<span class="fsLab">'+r.label+'</span><small>'+r.sub+'</small></button>';}).join('')
+    :'<p class="sub">找不到符合的構件，換個關鍵字（例：外牆、DS1、H500、R3、車道）。</p>')+
+    (list.length>shown.length?'<p class="sub">共 '+list.length+' 筆，只顯示前 '+shown.length+' 筆，請縮小關鍵字。</p>':'');
+  box.querySelectorAll('[data-fsi]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var r=shown[+b.getAttribute('data-fsi')];
+      frameSelect(r.kind,r.id,r.floor,true);});});
+  document.querySelectorAll('[data-fscat]').forEach(function(b){
+    var on=b.getAttribute('data-fscat')===frameSearchCat;
+    b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
 }
 /* 整體結構右側面板：只反映 frameState 自己的選取，不帶樑筋/柱筋頁狀態 */
 function renderFramePanel(){
@@ -5525,6 +5733,119 @@ function renderFramePanel(){
       '<li><span class="sw" style="background:#b45cff"></span>SA級續接器（紫套筒，錯開'+COL_STAGGER_CM+'cm）</li>'+
       '<li><span class="sw" style="background:#19e3c2"></span>柱箍筋（青綠）<span class="n">#4@10</span></li>'+
       '<li><span class="sw" style="background:#ff5d73"></span>柱繫筋（紅）<span class="n">#4@10</span></li>';
+    return;
+  }
+  if(frameState.mode==='wall'&&frameState.wall&&WALLSPEC[frameState.wall]){
+    var wt=frameState.wall,wsp=WALLSPEC[wt],wfl=wsp.floor;
+    var wsegs=wallSegs(wfl).filter(function(sg){return sg.type===wt;});
+    var wlen=wsegs.reduce(function(a,sg){return a+segLenM(wfl,sg);},0);
+    document.getElementById('panelTitle').textContent=wsp.name+'（整體結構選取）';
+    document.getElementById('panelSub').textContent='平面圖選牆模式點選／上方查找；點牆筋分頁看逐面3D與開口';
+    document.getElementById('specTable').innerHTML=
+      row('牆編號',wt+'・'+wsp.name)+
+      row('牆厚／牆高','t='+wsp.t+'cm／高 '+wsp.h+'cm',wsp.hLab)+
+      row('牆段','共 '+wsegs.length+' 段，總長約 '+wlen.toFixed(1)+'m','段長依平面軸距判讀')+
+      row('配筋','垂直 外側#'+wsp.vOut[0]+'@'+wsp.vOut[1]+'／內側#'+wsp.vIn[0]+'@'+wsp.vIn[1]+
+        '；水平 #'+wsp.hBar[0]+'@'+wsp.hBar[1]+'雙面',wsp.cover)+
+      row('依據',wsp.src);
+    document.getElementById('usageHead').textContent='鋼筋用量（全長合計）';
+    document.getElementById('usageTable').innerHTML=
+      usageTableHTML(wallItems(wt,Math.max(wlen,0.1),0));
+    document.getElementById('usageNote').textContent=
+      '以總長 '+wlen.toFixed(1)+'m 計（開口補強/扣除見牆筋分頁逐面與撿料單）；混凝土量見「混凝土」分頁。';
+    clearSection(wsp.name+' 斷面配筋見「牆筋」分頁。');
+    document.getElementById('legend').innerHTML=
+      '<li><span class="sw" style="background:#ff8c2e"></span>平面圖選取牆（橘）<span class="n">'+wsp.name+'</span></li>';
+    return;
+  }
+  if(frameState.mode==='slab'&&frameState.slab){
+    var sid=frameState.slab;
+    document.getElementById('panelTitle').textContent=sid+' 版（整體結構選取）';
+    document.getElementById('panelSub').textContent='平面圖選版模式點選／上方查找；點版筋分頁看單區版3D';
+    if(sid==='DRIVE'){
+      document.getElementById('specTable').innerHTML=
+        row('版編號','車道版（坡道段）')+row('版厚','60cm＋下5cm 2000psi PC')+
+        row('配筋','#5@15雙層雙向（上下層縱橫向）')+
+        row('尺寸','斜長21.31m、寬6.0m判讀，EL1658.5→1661.5 Slope:1/7')+
+        row('依據','S3.01「2F車道版配筋圖」');
+      document.getElementById('usageHead').textContent='鋼筋用量（坡道段全段）';
+      document.getElementById('usageTable').innerHTML=usageTableHTML(driveSlabItems());
+      document.getElementById('usageNote').textContent='混凝土量見「混凝土」分頁車道小計。';
+    }else if(SLABSPEC[sid]){
+      var ssp=SLABSPEC[sid],bays=[];
+      ['AF','A2'].forEach(function(fl2){slabBays(fl2).forEach(function(b){
+        if(b.id===sid)bays.push(b);});});
+      var sarea=bays.reduce(function(a,b){return a+b.lx*b.ly;},0);
+      document.getElementById('specTable').innerHTML=
+        row('版編號',sid)+row('版厚',ssp.t+'cm')+
+        row('配筋','短向 #'+ssp.short[0]+'@'+ssp.short[1]+'／長向 #'+ssp.long[0]+'@'+ssp.long[1]+'（上下層）')+
+        row('版區','共 '+bays.length+' 區，面積合計約 '+sarea.toFixed(1)+'m²')+
+        row('依據',ssp.src);
+      document.getElementById('usageHead').textContent='鋼筋用量（各區合計）';
+      var sitems=[];bays.forEach(function(b){
+        slabItems(b.id,b.lx,b.ly).forEach(function(it){sitems.push(it);});});
+      document.getElementById('usageTable').innerHTML=usageTableHTML(sitems);
+      document.getElementById('usageNote').textContent='混凝土量見「混凝土」分頁（分樓層）。';
+    }
+    clearSection(sid+' 版斷面配筋見「版筋」分頁。');
+    document.getElementById('legend').innerHTML=
+      '<li><span class="sw" style="background:#ff8c2e"></span>平面圖選取版區（橘）<span class="n">'+sid+'</span></li>';
+    return;
+  }
+  if(frameState.mode==='steel'&&frameState.steel&&STEEL_MEMBERS[frameState.steel]){
+    var sm2=STEEL_MEMBERS[frameState.steel];
+    document.getElementById('panelTitle').textContent=sm2.name+'（整體結構選取）';
+    document.getElementById('panelSub').textContent='平面圖選鋼構模式點選／上方查找；點鋼構分頁看單體3D';
+    document.getElementById('specTable').innerHTML=
+      row('構材',frameState.steel+'・'+sm2.name)+
+      row('斷面／材質',sm2.sec+'・'+sm2.mat)+
+      row('位置',sm2.pos)+
+      (sm2.stud?row('剪力釘',sm2.stud):'')+
+      (sm2.conn?row('接合',sm2.conn):'')+
+      (sm2.note?row('備註',sm2.note):'');
+    document.getElementById('usageHead').textContent='鋼構用量（單支概算）';
+    document.getElementById('usageTable').innerHTML=sm2.B?
+      '<tr><th>單位重</th><td>'+steelUnitKg(sm2).toFixed(1)+' kg/m（斷面積概算，未含接合板/螺栓/STUD）</td></tr>':
+      '<tr><td>DECK+RC版，鋼承版/RC量見「混凝土」分頁 DS1 列</td></tr>';
+    document.getElementById('usageNote').textContent='鋼構重量不計入鋼筋撿料單。';
+    clearSection(sm2.name+' 斷面見「鋼構」分頁。');
+    document.getElementById('legend').innerHTML=
+      '<li><span class="sw" style="background:#ff5a3c"></span>鋼構（紅橘/橘）<span class="n">'+sm2.sec+'</span></li>';
+    return;
+  }
+  if(frameState.mode==='stair'&&frameState.stair){
+    var st2=STAIRS.filter(function(x){return x.id===frameState.stair;})[0];
+    if(st2){
+      var sp2=stairSpec(st2);
+      document.getElementById('panelTitle').textContent=st2.name+'（整體結構選取）';
+      document.getElementById('panelSub').textContent='上方查找選取；點樓梯分頁看單座3D';
+      document.getElementById('specTable').innerHTML=
+        row('樓梯編號',st2.id+'・'+st2.name)+
+        row('位置',st2.pos)+
+        row('尺寸','層高'+st2.rise+'／梯段投影'+st2.run+'／平台'+st2.land+'／寬'+st2.width+'cm')+
+        (st2.steel?row('構造','鋼梯（A4.04），不計鋼筋/模板/混凝土'):
+          row('配筋','梯版厚'+sp2.T+'cm，BAR-A #'+sp2.A[0]+'@'+sp2.A[1]+
+            '／BAR-B #'+sp2.B[0]+'@'+sp2.B[1]+'／BAR-C #'+sp2.C[0]+'@'+sp2.C[1]+'（S3.01套表）'));
+      document.getElementById('usageHead').textContent='鋼筋用量（本座樓梯）';
+      document.getElementById('usageTable').innerHTML=st2.steel?
+        '<tr><td>鋼梯另計，不計鋼筋</td></tr>':usageTableHTML(stairItems(st2));
+      document.getElementById('usageNote').textContent='混凝土量見「混凝土」分頁（分樓層）。';
+      clearSection(st2.name+' 詳見「樓梯」分頁。');
+      document.getElementById('legend').innerHTML='';
+      return;
+    }
+  }
+  if(frameState.mode==='part'&&frameState.part&&PART_INFO[frameState.part]){
+    var pin=PART_INFO[frameState.part];
+    document.getElementById('panelTitle').textContent=pin.name+'（整體結構選取）';
+    document.getElementById('panelSub').textContent='上方查找／點3D部位選取，詳細資料如下';
+    document.getElementById('specTable').innerHTML=pin.rows.map(function(r){
+      return row(r[0],r[1]);}).join('');
+    document.getElementById('usageHead').textContent='鋼筋用量';
+    document.getElementById('usageTable').innerHTML='<tr><td>數量見各分頁（鋼筋撿料／模板／混凝土）</td></tr>';
+    document.getElementById('usageNote').textContent='';
+    clearSection(pin.name+' 詳細資料見上方表格。');
+    document.getElementById('legend').innerHTML='';
     return;
   }
   document.getElementById('panelTitle').textContent='整體結構（'+frameSchemeLabel()+'）';
@@ -10812,6 +11133,259 @@ document.getElementById('fmCsvBtn').addEventListener('click',function(){
   a.download='杉林溪Villa-模板數量.csv';document.body.appendChild(a);a.click();a.remove();
   setTimeout(function(){URL.revokeObjectURL(a.href);},2000);});
 
+/* ===== 混凝土分頁：分磅數（4000/3000/2000）・分樓層，m³ =====
+   磅數依結構圖說：結構體 fc'280kg/cm2=4000磅（伸展/搭接表、S5.01 SRC柱
+   280kg/cm2）；R1~R6擋土牆 fc'210=3000磅、PC fc'140=2000磅（水保6-6a）；
+   車道版下PC 5cm 2000psi、空橋F1下PC 5cm 2000psi（S3.01）。
+   計算基準同模板分頁：樑長/牆長依模型平面段長，牆扣門窗開口；
+   樑體積扣版厚段（版面積全計，避免重疊），柱樑牆交接小重疊未逐處扣除。 */
+var ccKind='all',ccCache=null;
+function ccBeamVol(floor,slabTCm){
+  var beams={};DATA[floor].beams.forEach(function(a){beams[a[0]]=beamObj(a);});
+  var len=0,vol=0;
+  planFor(floor).segs.forEach(function(sg){
+    var b=beams[sg.id];if(!b)return;
+    var L=segLenM(floor,sg);len+=L;
+    vol+=L*(b.w/100)*Math.max(b.d-slabTCm,0)/100;});
+  return {len:len,vol:vol};
+}
+function ccWallVol(L,netH,type,share){
+  var w=fmWallCalc(L,netH,type,share);
+  return {vol:w.single*WALLSPEC[type].t/100,single:w.single,openArea:w.openArea};
+}
+function ccStairVol(st){
+  var sp=stairSpec(st),W=st.width/100,T=sp.T/100,slope=sp.slope/100;
+  var waist=2*slope*W*T,land=st.land/100*W*T,
+      steps=(st.run/100)*(st.rise/100)*W/2;
+  return {vol:waist+land+steps,waist:waist,land:land,steps:steps,T:sp.T};
+}
+function concreteData(){
+  if(ccCache)return ccCache;
+  var groups=[];
+  function grp(title,cat){var g={title:title,cat:cat||'',rows:[]};groups.push(g);return g;}
+  function row(g,name,calc,psi,qty){g.rows.push({name:name,calc:calc,psi:psi,qty:qty});}
+  function wallRow(g,type,L,netH,share,mult,extra){
+    var w=ccWallVol(L,netH,type,share);
+    row(g,WALLSPEC[type].name+'（t='+WALLSPEC[type].t+'cm）',
+      '牆長 '+fmFmt(L)+'m × 淨高 '+netH.toFixed(2)+'m − 開口 '+fmFmt(w.openArea)+
+      'm²，淨面積 '+fmFmt(w.single)+'m² × 厚 '+(WALLSPEC[type].t/100).toFixed(2)+'m'+
+      (mult>1?'；單戶 '+fmFmt(w.vol)+'m³ × '+mult+' 戶':'')+(extra||''),
+      4000,w.vol*(mult||1));}
+  function stairRow(g,id,mult){
+    var st=STAIRS.filter(function(s){return s.id===id;})[0];if(!st)return;
+    var v=ccStairVol(st);
+    row(g,st.name+'（RC梯）',
+      '梯段斜版厚'+v.T+'cm '+fmFmt(v.waist)+'m³＋平台 '+fmFmt(v.land)+
+      'm³＋踏步三角 '+fmFmt(v.steps)+'m³'+(mult>1?'；單戶 '+fmFmt(v.vol)+'m³ × '+mult+' 戶':''),
+      4000,v.vol*(mult||1));}
+  /* ---- A棟 F層・1F ---- */
+  var gA1=grp('A棟 F層・1F（結構體）');
+  var bf=ccBeamVol('AF',40);
+  row(gA1,'基礎樑（F層，含 FWB／FCB）',
+    '樑總長 '+fmFmt(bf.len)+'m，斷面寬×（樑深−FS版厚40cm）逐支計（版面積全計不重疊）',4000,bf.vol);
+  var fsVol=0,fsArea=0;
+  slabBays('AF').forEach(function(b){var t=(SLABSPEC[b.id]?SLABSPEC[b.id].t:40)/100;
+    fsArea+=b.lx*b.ly;fsVol+=b.lx*b.ly*t;});
+  row(gA1,'基礎版 FS（FS1/FS2 t40、FS1A t30）',
+    '版面積 '+fmFmt(fsArea)+'m² 依各區版厚計',4000,fsVol);
+  var cols=columnList('AF'),colArea=0;
+  cols.forEach(function(c){var sp=COLSPEC[c.type];
+    colArea+=sp[4]?Math.PI*Math.pow(sp[0]/200,2):(sp[0]/100)*(sp[1]/100);});
+  row(gA1,'1F 柱（C／EC，至 2FL）',
+    '共 '+cols.length+' 支，斷面積合計 '+fmFmt(colArea)+'m² × 柱高 3.50m（1FL 至 2FL）',
+    4000,colArea*3.50);
+  wallRow(gA1,'EXT',fmWallLen('AF','EXT'),2.80,1,1,'（淨高已扣上方 WB 樑70cm，WB 計入 2FL 樑）');
+  wallRow(gA1,'TANK',fmWallLen('AF','TANK'),3.35,1,1,'（水箱底版25/頂版15面積圖面未標，未計）');
+  wallRow(gA1,'ELEV',fmWallLen('AF','ELEV'),3.35,1,1);
+  stairRow(gA1,'ST-A2-12',1);
+  /* ---- A棟 2FL・2F ---- */
+  var gA2=grp('A棟 2FL・2F（結構體）');
+  var b2=ccBeamVol('A2',15);
+  row(gA2,'2FL 樑（含 WB／FCB）',
+    '樑總長 '+fmFmt(b2.len)+'m，斷面寬×（樑深−版厚15cm）逐支計',4000,b2.vol);
+  var slabArea=slabBays('A2').reduce(function(a,b){return a+b.lx*b.ly;},0);
+  row(gA2,'2FL 版（含 CS1 懸臂版整塊）',
+    '版面積 '+fmFmt(slabArea)+'m² × 版厚 0.15m',4000,slabArea*0.15);
+  ['EXT2','INT2','ELEV2'].forEach(function(type){
+    wallRow(gA2,type,fmWallLen('A2',type),WALLSPEC[type].h/100-0.15,1,1);});
+  stairRow(gA2,'ST-A2-23',1);
+  /* ---- A棟 3FL・3F / 4FL・4F（DS1版＋RC牆） ---- */
+  var ds1A=(11.57+7.52)*11.30; /* A1+A2兩量體平面判讀面積 */
+  [['A3','ST-A2-34','3'],['A4','ST-A2-4M','4']].forEach(function(cfg){
+    var fl=cfg[0],g=grp('A棟 '+cfg[2]+'FL・'+cfg[2]+'F（結構體）');
+    row(g,cfg[2]+'FL DS1 鋼承版 RC（DECK+RC 總厚15cm）',
+      '版面積判讀 '+fmFmt(ds1A)+'m²（A2棟11.57＋A1棟7.52）× 深11.30m，平均混凝土厚約0.12m（總厚15、波高6判讀）',
+      4000,ds1A*0.12);
+    Object.keys(WALLSPEC).filter(function(k){return WALLSPEC[k].floor===fl;})
+      .forEach(function(type){
+        wallRow(g,type,fmWallLen(fl,type),WALLSPEC[type].h/100-0.15,1,1);});
+    stairRow(g,cfg[1],1);
+  });
+  /* ---- B棟 1F（6戶） ---- */
+  var gB1=grp('B棟 1F（結構體，6 戶合計）');
+  var bb=ccBeamVol('BF',15);
+  row(gB1,'基礎樑（F層）',
+    '單戶樑總長 '+fmFmt(bb.len)+'m，斷面寬×（樑深140−1FL版厚15cm）；單戶 '+
+    fmFmt(bb.vol)+'m³ × 6 戶',4000,bb.vol*6);
+  row(gB1,'1FL 版 t15',
+    '單戶版面積判讀 6.12×11.20＝'+fmFmt(6.12*11.20)+'m² × 0.15m × 6 戶',
+    4000,6.12*11.20*0.15*6);
+  row(gB1,'1F SC1 SRC柱（65×60，至 2FL）',
+    '單戶 6 支 × 0.65×0.60m × 柱高 3.20m＝單戶 '+fmFmt(6*0.65*0.60*3.20)+
+    'm³ × 6 戶（未扣內包 H-350 型鋼體積）',4000,6*0.65*0.60*3.20*6);
+  ['EXTB','INTB'].forEach(function(type){
+    wallRow(gB1,type,fmBWallLen(type,'1F'),3.05,1/3,6,'（開口依 B棟總數按樓層均分判讀）');});
+  row(gB1,'S0 地坪版 t15（木平台下方）',
+    '每戶 7.65×2.775m × 0.15m × 6 戶',4000,7.65*2.775*0.15*6);
+  stairRow(gB1,'ST-B-12',6);
+  row(gB1,'平台角柱柱墩50×50＋獨立基礎110×110×40',
+    '每戶2處 × 6 戶＝12處：柱墩 0.50×0.50×1.73m＋基礎 1.10×1.10×0.40m（基礎形式示意、待確認）',
+    4000,12*(0.50*0.50*1.73+1.10*1.10*0.40));
+  /* ---- B棟 2F / 3F（6戶） ---- */
+  [['2F','ST-B-23'],['3F','ST-B-3M']].forEach(function(cfg){
+    var fl=cfg[0],g=grp('B棟 '+fl+'（結構體，6 戶合計）');
+    row(g,fl+' DS1 鋼承版 RC（DECK+RC 總厚15cm）',
+      '單戶版面積判讀 6.12×11.20＝'+fmFmt(6.12*11.20)+'m² × 平均混凝土厚約0.12m × 6 戶',
+      4000,6.12*11.20*0.12*6);
+    row(g,fl+' 北側陽台 DS1 版（面R6側）',
+      '每戶 7.65×2.775m × 平均混凝土厚約0.12m × 6 戶',4000,7.65*2.775*0.12*6);
+    if(fl==='2F')row(g,'2F 露台（空中通道）平台 DS1 版',
+      '每戶 7.65×1.91m × 6 戶＋棟間連通段 4.75×1.91m × 5 段，平均混凝土厚約0.12m',
+      4000,(7.65*1.91*6+4.75*1.91*5)*0.12);
+    ['EXTB','INTB'].forEach(function(type){
+      wallRow(g,type,fmBWallLen(type,fl),3.05,1/3,6,'（開口依 B棟總數按樓層均分判讀）');});
+    stairRow(g,cfg[1],6);
+  });
+  /* ---- 車道 ---- */
+  var gDr=grp('車道（坡道段）','drive');
+  row(gDr,'車道版 t60（坡道段）',
+    '斜長 '+fmFmt(DRIVE_LEN)+'m × 寬 6.0m判讀 × 版厚 0.60m',4000,DRIVE_LEN*6.0*0.60);
+  row(gDr,'H1 車道牆 t20（R4側）',
+    '長 '+fmFmt(DRIVE_LEN)+'m × 牆高判讀1.20m × 厚0.20m（牆高詳建築圖待確認）',
+    4000,DRIVE_LEN*1.20*0.20);
+  row(gDr,'H2 車道牆 t20（R3側）',
+    '長 '+fmFmt(DRIVE_LEN)+'m × 牆高判讀1.80m × 厚0.20m（牆高詳建築圖待確認）',
+    4000,DRIVE_LEN*1.80*0.20);
+  row(gDr,'坡道基礎底版（示意厚85cm）',
+    '21.10×6.0m × 厚0.85m（頂EL1658.5／底約EL1657.65，尺寸判讀、配筋待確認）',
+    4000,21.10*6.0*0.85);
+  row(gDr,'建物懸臂樑（40×70判讀，沿車道全長）',
+    '全長 '+fmFmt(DRIVE_LEN)+'m × 0.40×0.70m（編號/斷面/橫向位置待確認）',
+    4000,DRIVE_LEN*0.40*0.70);
+  row(gDr,'車道版下 PC t5',
+    '斜長 '+fmFmt(DRIVE_LEN)+'m × 寬 6.0m × 0.05m（S3.01 2000psi PC）',
+    2000,DRIVE_LEN*6.0*0.05);
+  /* ---- R1~R6 擋土牆 ---- */
+  var gRe=grp('擋土牆 R1~R6（水保6-6a）','retain');
+  var stemT={R2:0.30,R3:0.30,R4:0.33,R5:0.30,R6:0.44},
+      keyD={R2:0.30,R3:0.30,R4:0.40,R5:0.80,R6:0.30};
+  RETAIN_QTY.forEach(function(r){
+    var H=r.top-r.base,vol,calc,pcW;
+    if(r.kind==='r1'){
+      var botW=0.30+0.30*H,avgW=(0.30+botW)/2;
+      vol=r.len*avgW*H+r.len*0.35*0.15;pcW=botW;
+      calc='長 '+fmFmt(r.len)+'m，平均牆高 '+H.toFixed(2)+'m，半重力式梯形斷面（頂寬0.30／底寬'+
+        botW.toFixed(2)+'m）＋矮牆 t15×高0.35m';
+    }else{
+      var stemH=H-r.L;
+      vol=r.len*stemH*stemT[r.id]+r.len*r.T*r.L+r.len*0.30*keyD[r.id]+
+        ((r.id==='R2')?r.len*0.35*0.15:0);
+      pcW=r.T;
+      calc='長 '+fmFmt(r.len)+'m，平均牆身高 '+stemH.toFixed(2)+'m × 牆厚'+
+        stemT[r.id].toFixed(2)+'m＋底版寬'+r.T.toFixed(2)+'×厚'+r.L.toFixed(2)+
+        'm＋止滑榫0.30×'+keyD[r.id].toFixed(2)+'m'+(r.id==='R2'?'＋矮牆 t15×高0.35m':'');
+    }
+    row(gRe,r.id+' 擋土牆',calc,3000,vol);
+    row(gRe,r.id+' 底版下 PC t10',
+      '長 '+fmFmt(r.len)+'m × 底版寬 '+pcW.toFixed(2)+'m × 0.10m（6-6a PC t10 fc\'140）',
+      2000,r.len*pcW*0.10);
+  });
+  /* ---- 空橋・排樁 ---- */
+  var gEx=grp('空橋・排樁');
+  row(gEx,'空橋基礎 F1 130×130×40＋柱墩50×50（6支）',
+    'F1 1.30×1.30×0.40m＋柱墩 0.50×0.50×1.35m，各6支',4000,
+    6*(1.30*1.30*0.40+0.50*0.50*1.35));
+  row(gEx,'空橋橋面 DS1 版（DECK+RC 總厚15cm）',
+    '橋寬1.90m判讀 × 長約7.80m（兩跨）× 平均混凝土厚約0.12m',4000,1.90*7.80*0.12);
+  row(gEx,'空橋 F1 下 PC t5',
+    '6支 × 1.30×1.30m × 0.05m（S3.01 2000psi PC）',2000,6*1.30*1.30*0.05);
+  row(gEx,'新設排樁帽樑60×60',
+    '總長26.4m判讀 × 0.60×0.60m',4000,26.4*0.60*0.60);
+  row(gEx,'新設排樁樁身 D60（54支）',
+    '54支 × π×0.30² × 樁長12.0m（fc\'280，變更圖說S-01/S-06）',4000,
+    54*Math.PI*0.09*12.0);
+  row(gEx,'原設計排樁樁身 D50（62支，是否施作待確認）',
+    '62支 × π×0.25² × 樁長13.0m；磅數圖面未標明，另列待確認、不併入各磅數小計',0,
+    62*Math.PI*0.0625*13.0);
+  var tot={4000:0,3000:0,2000:0,0:0},catTot={drive:0,retain:0};
+  groups.forEach(function(g){g.rows.forEach(function(r){
+    tot[r.psi]+=r.qty;if(catTot[g.cat]!=null)catTot[g.cat]+=r.qty;});});
+  ccCache={groups:groups,tot:tot,catTot:catTot,
+    grand:tot[4000]+tot[3000]+tot[2000]+tot[0]};
+  return ccCache;
+}
+function ccPsiLab(psi){return psi?psi+'磅':'待確認';}
+function renderConcrete(){
+  var d=concreteData();
+  function card(cls,t,v,s){
+    return '<div class="fmCard '+cls+'"><div class="t">'+t+'</div>'+
+      '<div class="v">'+fmFmt(v)+' <small>m³</small></div>'+
+      '<div class="s">'+s+'</div></div>';}
+  document.getElementById('ccCards').innerHTML=
+    card('steel','4000磅合計（fc\'280 結構體）',d.tot[4000],'A/B棟結構體＋車道＋空橋/帽樑/新設排樁')+
+    card('wood','3000磅合計（fc\'210 擋土牆）',d.tot[3000],'R1~R6 擋土牆')+
+    card('','2000磅合計（fc\'140 PC）',d.tot[2000],'擋土牆/車道版/空橋F1 下PC')+
+    card('','磅數待確認（原設計排樁）',d.tot[0],'D50共62支，是否施作待確認')+
+    card('wood','車道小計',d.catTot.drive,'車道版/H1/H2牆/基礎底版/懸臂樑/PC')+
+    card('wood','擋土牆小計（含PC）',d.catTot.retain,'R1~R6 牆身底版＋PC')+
+    card('steel','全案混凝土總計',d.grand,'含磅數待確認之原設計排樁');
+  var html='';
+  d.groups.forEach(function(g){
+    var rows=g.rows.filter(function(r){
+      if(ccKind==='all')return true;
+      if(ccKind==='drive'||ccKind==='retain')return g.cat===ccKind;
+      return String(r.psi)===ccKind;});
+    if(!rows.length)return;
+    var sub=rows.reduce(function(a,r){return a+r.qty;},0);
+    html+='<h2>'+g.title+'</h2><table class="tk fmTable"><tr><th>部位</th>'+
+      '<th class="psi">磅數</th><th class="qty">數量（m³）</th></tr>';
+    rows.forEach(function(r){
+      html+='<tr><td>'+r.name+'<small>'+r.calc+'</small></td>'+
+        '<td class="psi psi'+r.psi+'">'+ccPsiLab(r.psi)+'</td>'+
+        '<td class="qty">'+fmFmt(r.qty)+'</td></tr>';});
+    html+='<tr class="sub"><td>'+g.title+' 小計</td><td></td>'+
+      '<td class="qty">'+fmFmt(sub)+'</td></tr></table>';});
+  document.getElementById('ccTables').innerHTML=html;
+  document.getElementById('ccNotes').innerHTML=
+    '<ul class="fmNotes">'+
+    '<li><b>磅數依據（結構圖說）：</b>結構體 fc\'280 kg/cm²＝4000磅（結構圖伸展／搭接表 fc\'280、S5.01 SC1 SRC柱「澆置280kg/cm2混凝土」、新設排樁 fc\'280）；R1~R6擋土牆 fc\'210＝3000磅、PC t10 fc\'140＝2000磅（水保6-6a）；車道版下5cm、空橋F1下5cm為2000psi PC（S3.01）。原設計排樁磅數現有判讀資料未標明，另列待確認。</li>'+
+    '<li><b>計算方式：</b>同模板分頁基準——樑長、牆長依模型平面段長（CAD軸距換算），牆面扣除門窗開口（A5.01尺寸）；樑體積扣版厚段、版面積全計避免重疊，牆高扣上方樑／版厚。柱樑牆交接等小重疊未逐處扣除，為概算量，叫料前請複核並另加損耗。</li>'+
+    '<li><b>DS1鋼承版</b>只計RC部分：總厚15cm、波高6cm判讀，平均混凝土厚約12cm判讀；版面積為平面判讀（A棟3/4FL兩量體、B棟單戶6.12×11.20m），DECK鋼承版本身不計。</li>'+
+    '<li><b>未計入：</b>水箱底版25cm／頂版15cm（面積圖面未標）、FS版與B棟版下PC（圖面未標）、地錨橫樑／繫樑（斷面待確認）、A1內側RC梯（是否列計待確認）、夾層山牆、屋頂斜版（金屬屋頂）、木平台本身。坡道基礎底版與建物懸臂樑依判讀尺寸計入，確認後修正。</li>'+
+    '<li><b>B棟</b>為單戶 × 6 戶；B棟牆開口總數按樓層均分判讀。擋土牆牆高以模型牆頂／底版底平均計（6-6b/6-6c展開圖平均）。</li>'+
+    '</ul>';
+  document.querySelectorAll('[data-cckind]').forEach(function(b){
+    var on=b.getAttribute('data-cckind')===ccKind;
+    b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
+}
+document.querySelectorAll('[data-cckind]').forEach(function(b){
+  b.addEventListener('click',function(){ccKind=b.getAttribute('data-cckind');renderConcrete();});});
+document.getElementById('ccCsvBtn').addEventListener('click',function(){
+  var d=concreteData(),lines=['樓層/部位,項目,磅數,計算式,數量(m3)'];
+  d.groups.forEach(function(g){
+    g.rows.forEach(function(r){
+      lines.push([g.title,r.name,ccPsiLab(r.psi),
+        '"'+r.calc.replace(/"/g,'""')+'"',r.qty.toFixed(1)].join(','));});
+    lines.push([g.title+'小計','','','',
+      g.rows.reduce(function(a,r){return a+r.qty;},0).toFixed(1)].join(','));});
+  [4000,3000,2000,0].forEach(function(p){
+    lines.push([(p?p+'磅':'磅數待確認')+'合計','','','',d.tot[p].toFixed(1)].join(','));});
+  lines.push(['全案總計','','','',d.grand.toFixed(1)].join(','));
+  var blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='杉林溪Villa-混凝土數量.csv';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);});
+
 /* ===== 鋼筋分頁（施工圖／撿料單合併）：PDF與Excel下載 ===== */
 function downloadBlob(blob,name){var a=document.createElement('a');
   a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
@@ -11244,16 +11818,20 @@ function syncFrameFsButtons(){
   var panelOn=document.body.classList.contains('frame-panel-show');
   var cb=document.getElementById('frameCtrlBtn'),pb=document.getElementById('framePanelBtn');
   cb.classList.toggle('on',ctrlOn);cb.setAttribute('aria-pressed',String(ctrlOn));
-  cb.textContent=ctrlOn?'收合':'展開';
-  cb.setAttribute('aria-label',ctrlOn?'收合下方選單':'展開下方選單');
+  cb.textContent=ctrlOn?'收合選單':'展開選單';
+  cb.setAttribute('aria-label',ctrlOn?'收合選單':'展開選單');
   pb.classList.toggle('on',panelOn);pb.setAttribute('aria-pressed',String(panelOn));
 }
 function setFrameFullscreen(on){
   document.body.classList.toggle('frame-full',on);
-  if(!on){
+  if(on){
+    /* 進入3D預設固定收合選單，按「展開選單」才展開 */
+    document.body.classList.add('frame-ctrl-hide');
+    document.body.classList.remove('frame-panel-show');
+  }else{
     document.body.classList.remove('frame-ctrl-hide','frame-panel-show');
-    syncFrameFsButtons();
   }
+  syncFrameFsButtons();
 }
 function exitFrameFullscreen(){
   frameExitingFs=true;
@@ -11285,7 +11863,7 @@ function switchTab(which){
   frameActive=(which==='frame');
   if(frameActive)setFrameFullscreen(true);
   else{setFrameFullscreen(false);exitNativeFullscreen();}
-  [['tabSingle','single'],['tabColumn','column'],['tabWall','wall'],['tabSlab','slab'],['tabStair','stair'],['tabSteel','steel'],['tabPile','pile'],['tabRail','rail'],['tabRetain','retain'],['tabDw','dw'],['tabForm','form'],['tabSlope','slope'],['tabFrame','frame'],['tabRebar','rebar']].forEach(function(pair){
+  [['tabSingle','single'],['tabColumn','column'],['tabWall','wall'],['tabSlab','slab'],['tabStair','stair'],['tabSteel','steel'],['tabPile','pile'],['tabRail','rail'],['tabRetain','retain'],['tabDw','dw'],['tabForm','form'],['tabConc','conc'],['tabSlope','slope'],['tabFrame','frame'],['tabRebar','rebar']].forEach(function(pair){
     var elx=document.getElementById(pair[0]);
     var on=pair[1]==='rebar'?(which==='shop'||which==='takeoff'):which===pair[1];
     elx.classList.toggle('on',on);
@@ -11306,11 +11884,12 @@ function switchTab(which){
   document.getElementById('stirBtn').textContent=which==='retain'?'分布筋D13':'箍筋';
   document.getElementById('waistBtn').textContent=which==='retain'?'主筋':'腰筋';
   document.getElementById('devBtn').textContent=which==='retain'?'洩水孔':'延伸／搭接';
-  view.style.display=(frameActive||which==='takeoff'||which==='shop'||which==='dw'||which==='form'||which==='slope')?'none':'';
-  document.getElementById('controls').style.display=(frameActive||which==='takeoff'||which==='shop'||which==='dw'||which==='form'||which==='slope')?'none':'';
+  view.style.display=(frameActive||which==='takeoff'||which==='shop'||which==='dw'||which==='form'||which==='conc'||which==='slope')?'none':'';
+  document.getElementById('controls').style.display=(frameActive||which==='takeoff'||which==='shop'||which==='dw'||which==='form'||which==='conc'||which==='slope')?'none':'';
   document.getElementById('takeoffView').style.display=which==='takeoff'?'block':'none';
   document.getElementById('dwView').style.display=which==='dw'?'block':'none';
   document.getElementById('formView').style.display=which==='form'?'block':'none';
+  document.getElementById('concView').style.display=which==='conc'?'block':'none';
   document.getElementById('slopeView').style.display=which==='slope'?'block':'none';
   document.getElementById('rebarBar').style.display=(which==='shop'||which==='takeoff')?'flex':'none';
   document.getElementById('rebarShopBtn').classList.toggle('on',which==='shop');
@@ -11318,9 +11897,11 @@ function switchTab(which){
   document.getElementById('rebarTkBtn').classList.toggle('on',which==='takeoff');
   document.getElementById('rebarTkBtn').setAttribute('aria-pressed',String(which==='takeoff'));
   document.getElementById('shopView').style.display=which==='shop'?'block':'none';
-  document.getElementById('panel').style.display=(which==='shop'||which==='dw'||which==='form'||which==='slope')?'none':'';
-  document.getElementById('picker').style.display=(which==='takeoff'||which==='shop'||which==='dw'||which==='form'||which==='slope')?'none':'';
+  document.getElementById('panel').style.display=(which==='shop'||which==='dw'||which==='form'||which==='conc'||which==='slope')?'none':'';
+  document.getElementById('picker').style.display=(which==='takeoff'||which==='shop'||which==='dw'||which==='form'||which==='conc'||which==='slope')?'none':'';
   frameView.style.display=frameActive?'block':'none';
+  document.getElementById('frameSearch').style.display=frameActive?'block':'none';
+  if(frameActive)renderFrameSearch();
   document.getElementById('planModeBar').style.display=frameActive?'flex':'none';
   document.getElementById('frameControls').style.display=frameActive?'flex':'none';
   if(frameActive){
@@ -11340,6 +11921,8 @@ function switchTab(which){
     renderDw();
   }else if(which==='form'){
     renderFormwork();
+  }else if(which==='conc'){
+    renderConcrete();
   }else if(which==='slope'){
     renderSlope();
   }else if(which==='column'){
@@ -11371,6 +11954,13 @@ document.getElementById('planModeBeam').addEventListener('click',function(){
   frameState.mode='beam';drawPlan();renderFramePanel();});
 document.getElementById('planModeCol').addEventListener('click',function(){
   frameState.mode='col';drawPlan();renderFramePanel();});
+[['planModeWall','wall'],['planModeSlab','slab'],['planModeSteel','steel']].forEach(function(p){
+  document.getElementById(p[0]).addEventListener('click',function(){
+    frameState.mode=p[1];drawPlan();renderFramePanel();});});
+document.getElementById('frameSearchInput').addEventListener('input',renderFrameSearch);
+document.querySelectorAll('[data-fscat]').forEach(function(b){
+  b.addEventListener('click',function(){
+    frameSearchCat=b.getAttribute('data-fscat');renderFrameSearch();});});
 document.getElementById('tabSingle').addEventListener('click',function(){switchTab('single');});
 document.getElementById('tabFrame').addEventListener('click',function(){switchTab('frame');});
 document.getElementById('tabColumn').addEventListener('click',function(){switchTab('column');});
@@ -11382,6 +11972,7 @@ document.getElementById('tabRail').addEventListener('click',function(){switchTab
 document.getElementById('tabRetain').addEventListener('click',function(){switchTab('retain');});
 document.getElementById('tabDw').addEventListener('click',function(){switchTab('dw');});
 document.getElementById('tabForm').addEventListener('click',function(){switchTab('form');});
+document.getElementById('tabConc').addEventListener('click',function(){switchTab('conc');});
 document.getElementById('tabSlope').addEventListener('click',function(){switchTab('slope');});
 document.getElementById('tabStair').addEventListener('click',function(){switchTab('stair');});
 document.getElementById('tabRebar').addEventListener('click',function(){switchTab(curTab==='takeoff'?'takeoff':'shop');});
