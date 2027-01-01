@@ -306,27 +306,14 @@
   body.frame-full #frameFsBar{display:flex;gap:8px;position:absolute;z-index:20;
     top:calc(10px + env(safe-area-inset-top,0px));right:12px}
   #frameFsBar button{background:rgba(22,29,40,.88);min-height:42px}
-  /* 外觀材質展示模式：3D直接換上各部位真實外觀（依0519風格圖），底部小圖例對照 */
+  /* 外觀材質展示模式：3D直接換上各部位真實外觀（依0519風格圖） */
   #frameView.mat-on{background:linear-gradient(180deg,#8fc3e8 0%,#c3dcee 42%,#e6eedd 78%,#d8e2c8 100%)}
   #frameView.mat-on #frameTitle{color:#17301f;text-shadow:0 1px 8px rgba(255,255,255,.75)}
   #frameView.mat-on #frameHint{color:#2c4a34;text-shadow:0 1px 6px rgba(255,255,255,.85)}
-  #frameMatPanel{display:none;position:absolute;z-index:17;left:12px;right:12px;
-    bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    background:rgba(13,18,26,.88);border:1px solid rgba(255,255,255,.18);border-radius:12px;
-    padding:8px 10px;box-shadow:0 10px 30px rgba(0,0,0,.4);
-    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-  #frameMatPanel.open{display:block}
-  #frameMatPanel .matChips{display:flex;flex-wrap:wrap;gap:5px 12px;align-items:center;
-    font-size:12.5px;line-height:1.4}
-  #frameMatPanel .chip{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-  #frameMatPanel .dot{width:16px;height:16px;border-radius:4px;border:1px solid rgba(255,255,255,.35);flex:none}
-  #frameMatPanel .matNote{color:#b9c9da;font-size:11.5px;margin:6px 0 0;line-height:1.5}
-  #frameMatPanel #frameMatClose{margin-left:auto;min-height:32px;padding:0 11px}
   @media (max-width:860px){
     body.frame-full #picker select{max-width:30vw}
     body.frame-full #frameFsBar{gap:6px;right:8px}
     #frameFsBar button{padding:0 8px;white-space:nowrap}
-    #frameMatPanel .matChips{font-size:11.5px;gap:4px 9px}
   }
   body.frame-full #frameControls{position:absolute;left:0;right:0;z-index:16;
     bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
@@ -489,19 +476,6 @@
         <h2 id="partDetailTitle">部位</h2>
         <p class="pdSub">詳細資料（配筋／高程／依據／計量）</p>
         <table class="spec" id="partDetailTable"></table>
-      </div>
-      <div id="frameMatPanel" role="region" aria-label="外觀材質展示圖例">
-        <div class="matChips">
-          <span class="chip"><span class="dot" style="background:linear-gradient(115deg,#c99a63 0 55%,#39414b 56% 100%)"></span>外牆 木紋＋深灰金屬板</span>
-          <span class="chip"><span class="dot" style="background:#3c434c"></span>屋頂 深灰金屬板</span>
-          <span class="chip"><span class="dot" style="background:linear-gradient(135deg,#9fc6dd,#2c4658)"></span>玻璃 黑框大面窗</span>
-          <span class="chip"><span class="dot" style="background:#b9b4aa"></span>擋土牆 清水模（混凝土色）＋洩水孔</span>
-          <span class="chip"><span class="dot" style="background:#a97a4b"></span>木平台／露台</span>
-          <span class="chip"><span class="dot" style="background:#b9b4aa"></span>RC混凝土</span>
-          <span class="chip"><span class="dot" style="background:#2e343b"></span>鋼構 深色烤漆</span>
-          <button id="frameMatClose" aria-label="關閉外觀材質展示並還原結構顯示">關閉</button>
-        </div>
-        <p class="matNote">外觀依「木屋外觀及室內裝修風格建議0519」：木紋斜切拼貼＋深灰板、深灰斜屋頂、大面玻璃；擋土牆改清水模混凝土色（2026-12-31指定，取代0519深色石材），牆面φ10cm PVC洩水孔依水保6-6a「@2.0m²設一處」；拖曳旋轉、雙指縮放看各部位，再按「外觀材質展示」還原鋼筋結構顯示。</p>
       </div>
     </div>
     <div id="frameControls">
@@ -11848,7 +11822,6 @@ function setFrameMatShow(on){
   ['frameMatBtn','frameMatBtnTop'].forEach(function(id){
     var b=document.getElementById(id);
     b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
-  document.getElementById('frameMatPanel').classList.toggle('open',on);
   if(on){
     frameMatPrev={steelMode:frameSteelMode,floors:Object.assign({},frameFloorShow),
       conc:frameShowConc,beam:frameShowBeam,lap:frameShowLap,wall:frameShowWall,
@@ -11884,7 +11857,6 @@ function setFrameMatShow(on){
 }
 document.getElementById('frameMatBtn').addEventListener('click',function(){setFrameMatShow(!frameMatOn);});
 document.getElementById('frameMatBtnTop').addEventListener('click',function(){setFrameMatShow(!frameMatOn);});
-document.getElementById('frameMatClose').addEventListener('click',function(){setFrameMatShow(false);});
 function syncFrameLiftBtns(){
   [['frameLiftOffBtn',!frameLiftOn],['frameLiftOnBtn',frameLiftOn]].forEach(function(pr){
     var b=document.getElementById(pr[0]);if(!b)return;
