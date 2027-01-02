@@ -1556,6 +1556,7 @@ function oldPilePlan(i){var c=oldPileCm(i);
    置於橫樑開挖側面。橫樑/繫樑斷面與錨座尺寸圖面未在現有判讀資料標明，
    模型以示意斷面建模（判讀待確認）。u=模型單位/公尺，headY(n)=錨頭模型高程 */
 function buildAnchorDetail(group,px,pz,u,headY,strandLen,strandDrop,labelScale,ff){
+  var prevSuppress=suppressTextSprites; /* 結束時還原呼叫前狀態：排樁分頁呼叫後不可把標籤抑制留在開啟，否則切回其他分頁標註全消失（2027-01-02 Yi回報） */
   var matSouth=new THREE.MeshStandardMaterial({color:0xf97316,roughness:0.55,metalness:0.25});
   var matNorth=new THREE.MeshStandardMaterial({color:0x22d3ee,roughness:0.55,metalness:0.25});
   var matTie=new THREE.MeshStandardMaterial({color:0x4ade80,roughness:0.55,metalness:0.25});
@@ -1619,7 +1620,7 @@ function buildAnchorDetail(group,px,pz,u,headY,strandLen,strandDrop,labelScale,f
   lab('南段橫樑','#fdba74',14,0.85*u,1.6,'anchorSouth');
   lab('北段橫樑','#67e8f9',49,0.85*u,1.6,'anchorNorth');
   lab('繫樑＋錨座','#86efac',24,1.35*u,2.2,'anchorTie');
-  suppressTextSprites=true;
+  suppressTextSprites=prevSuppress; /* 整體結構內還原為true（續抑制小字）；排樁分頁還原為false（後續標註與其他分頁標註常駐） */
 }
 /* 鋼軌樁擋土牆（S1.01 A棟壹層結構平面圖左上，保留樹南側；非原R2水保組）：
    平面紅點斜線逐支判讀，西端在西側EC1柱線外、東端至蓄水池北側FB11牆線轉折處，
@@ -12723,6 +12724,7 @@ document.getElementById('frameCtrlBtn').addEventListener('click',function(){
 document.getElementById('framePanelBtn').addEventListener('click',function(){
   document.body.classList.toggle('frame-panel-show');syncFrameFsButtons();});
 function switchTab(which){
+  suppressTextSprites=false; /* 保險：每次切分頁先解除標籤抑制，互動模型標註常駐；整體結構建模時buildFrame會自行開啟抑制、結束還原 */
   hidePartDetail();
   if(curTab==='single')beamState={floor:cur.floor,beam:beamSel.value};
   if(curTab==='column')colState={floor:cur.floor,col:curCol};
