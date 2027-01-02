@@ -1965,7 +1965,7 @@ function drawPlan(){
     var STEELLOC={ids:['ST-A1-23'],x:510,y:360,w:16,h:87,steel:1,
       name:'③ A1東側鋼構梯 U20',sub:'ST-A1-23・1北端→20南端接D20門',lx:575,ly:352};
     var NORTHLOC={ids:['ST-A1-12'],x:402,y:262,w:46,h:66,landSide:'W',first:'N',landFrac:0.26,
-      name:'A1北側無障礙樓梯 U22',sub:'ST-A1-12・1東端北跑→10西→11~13轉折→22東端南跑',lx:340,ly:282};
+      name:'A棟北側無障礙樓梯 U22（1層）',sub:'ST-A1-12・1東端北跑→10西→11~13轉折→22東端南跑',lx:340,ly:282};
     var A2SLOC={ids:['ST-A2-23','ST-A2-34'],x:207,y:462,w:78,h:76,landSide:'E',first:'S',landFrac:0.27,
       name:'A2南側樓梯 U20',sub:planFloor==='A2'?'ST-A2-23・1西端南跑→13東→平台→20西端北跑':'ST-A2-34・1西端南跑→10東→平台→20西端北跑',lx:238,ly:448};
     var A1SLOC={ids:['ST-A1-34'],x:402,y:462,w:45,h:76,landSide:'W',first:'N',landFrac:0.32,
@@ -2002,7 +2002,7 @@ function drawPlan(){
       stText(320,54,'北側陽台','#bae6fd',12.5);
       stText(380,455,'東段門廳/梯廳（非梯段）','#cbd5e1',12);
     }
-    if(planFloor==='AF')stText(238,505,'A2南側1F停車場・無樓梯','#fca5a5',13);
+    if(planFloor==='AF')stText(238,505,'南側1F停車場・無樓梯','#fca5a5',13);
     locs.forEach(function(L){
       var isSel=curSt&&L.ids.indexOf(curSt.id)>=0;
       var g=el('g',{class:'stairloc',tabindex:'0',role:'button',
@@ -2086,9 +2086,10 @@ function drawPlan(){
       stText(L.lx,L.ly+18,isSel?curSt.id+' '+curSt.name:L.sub,
         isSel?'#ffd9a8':(L.steel?'#bae6fd':L.mezz?'#ecfccb':'#a7f3ea'),12);
       var go=function(){
-        var pick=L.ids.indexOf(curSt.id)>=0?curSt.id:L.ids[0];
+        var pick=L.ids.indexOf(curSt.id)>=0?curSt.id:
+          ((planFloor==='A3'||planFloor==='A4')&&L.ids.indexOf('ST-A2-34')>=0?'ST-A2-34':L.ids[0]);
         curStair=pick;stairState={stair:pick};
-        var sel=document.getElementById('stairSel');if(sel)sel.value=pick;
+        if(typeof syncStairPickers==='function')syncStairPickers();
         buildStair();jumpToModel();};
       g.addEventListener('click',go);
       g.addEventListener('keydown',function(e){
@@ -2097,13 +2098,13 @@ function drawPlan(){
       tt.textContent=L.name+'（'+L.ids.join('/')+'）點選切換樓梯';
     });
     document.getElementById('planHead').textContent=
-      '建築平面圖（'+DATA[planFloor].plan+'）・樓梯位置逐層標示';
+      '建築平面圖（'+DATA[planFloor].plan+'）・'+(curSt?stairGrpLab(curSt.grp)+'・':'')+'樓梯位置標示';
     document.getElementById('planCap').innerHTML=planFloor==='BF'?
       '<b style="color:#ffb454">橘色＝所選樓梯</b>；<b style="color:#5eead4">青綠＝B南側安全梯U18</b>（1東端南跑→9西→西端平台→18東端北跑，東段門廳非梯段）；<b style="color:#bef264">黃綠＝3F客廳夾層梯U15×2</b>（1北端→15南端，雙座向南，材質待確認）。北側虛線＝北側陽台。用上方「樓梯編號」切換，平面標示已同步整體3D。簡化重繪，不按比例。':
       planFloor==='AF'?
-      '<b style="color:#ffb454">橘色＝所選樓梯</b>；<b style="color:#5eead4">青綠＝A1北側無障礙樓梯U22</b>（Yi黑線：1東端北跑→10西→11~13轉折→22東端南跑，電梯西側）；<b style="color:#38bdf8">藍色＝東側鋼構梯U20</b>（1北端→20南端）。A2南側1F為停車場、無樓梯（舊標示已刪除）。平面標示已同步整體3D。簡化重繪，不按比例。':
+      '<b style="color:#ffb454">橘色＝所選樓梯</b>；<b style="color:#5eead4">青綠＝A棟北側無障礙樓梯U22（1層一起）</b>（Yi黑線：1東端北跑→10西→11~13轉折→22東端南跑，電梯西側）；<b style="color:#38bdf8">藍色＝東側鋼構梯U20</b>（1北端→20南端）。南側1F為停車場、無樓梯（舊標示已刪除）。平面標示已同步整體3D。簡化重繪，不按比例。':
       planFloor==='A2'?
-      '<b style="color:#ffb454">A棟二樓共3座樓梯</b>（Yi截圖紅圈）：<b style="color:#5eead4">①A1北側直通/無障礙樓梯U22</b>（1東端北跑→22東端南跑）＋<b style="color:#5eead4">②A2南側樓梯U20</b>（1西端南跑→13東→平台→20西端北跑）＋<b style="color:#38bdf8">③東側鋼構梯U20</b>（Yi寫「3」者，1北端→20南端接D20門）。橘色＝所選，點任一座切換；平面標示已同步整體3D。簡化重繪，不按比例。':
+      '<b style="color:#ffb454">A棟二樓共3座樓梯</b>（Yi截圖紅圈）：<b style="color:#5eead4">①A棟北側直通/無障礙樓梯U22（1層→2層）</b>（1東端北跑→22東端南跑）＋<b style="color:#5eead4">②A2南側樓梯U20</b>（1西端南跑→13東→平台→20西端北跑）＋<b style="color:#38bdf8">③東側鋼構梯U20</b>（Yi寫「3」者，1北端→20南端接D20門）。橘色＝所選，點任一座切換；平面標示已同步整體3D。簡化重繪，不按比例。':
       planFloor==='A3'?
       '<b style="color:#ffb454">橘色＝所選樓梯</b>；<b style="color:#5eead4">青綠＝A2南側樓梯U20</b>（1西端南跑→10東→平台→20西端北跑）＋<b style="color:#5eead4">A1南側樓梯U20西段</b>（1東端北跑→10西→平台→20東端南跑，東段梯廳）；<b style="color:#38bdf8">藍色＝鋼構梯U20到3F接D20門</b>；紫虛線＝無障礙電梯。北側無樓梯（陽台/電梯）。平面標示已同步整體3D。簡化重繪，不按比例。':
       '<b style="color:#ffb454">橘色＝所選樓梯</b>；<b style="color:#5eead4">青綠＝南側RC梯到4F梯廳</b>（不續上夾層）；<b style="color:#bef264">黃綠＝客廳夾層梯U15</b>（A2西座向東/東座向西、A1雙座向南，材質待確認不計量）。平面標示已同步整體3D。簡化重繪，不按比例。';
@@ -2705,6 +2706,12 @@ floorSel.addEventListener('change',function(){
     cur.floor=frameState.floor;
     frameHighlight();drawPlan();renderFramePanel();
     return;
+  }
+  if(curTab==='stair'){ /* 樓梯分頁：樓層＝A棟1層/A1棟/A2棟/B棟分法，選樓層切該層樓梯 */
+    var sList=STAIRS.filter(function(x){return x.grp===floorSel.value;});
+    if(sList.length){curStair=sList[0].id;stairState={stair:curStair};
+      fillStairs();buildStair();}
+    setView('iso');return;
   }
   if(curTab==='steel'||curTab==='pile'||curTab==='rail'||curTab==='retain'){floorSel.value=cur.floor;return;}
   cur.floor=floorSel.value;
@@ -4389,26 +4396,57 @@ function drawSlabSection(sp){
    450≤L<500 T15 #4@10/#4@15/#3@20；500≤L<550 T18 #5@12/#4@15/#4@20；550≤L<600 T20 #5@10/#4@15/#4@20（B.F.底層筋）。
    梯段/平台交接+3-#5補強、入牆+4-#5補強、錨定40d(TYP)。L=梯段水平投影+平台深（判讀，踏步26cm）。 */
 var STAIRS=[ /* 階梯編號邏輯（2027-01-03 Yi）：編號1＝起踏階，依1→最大編號（U）推爬升方向，逐座對建築平面圖重核 */
- {id:'ST-A1-12',name:'A1棟北側無障礙樓梯 1F→2F（U22）',floor:'AF',rise:350,run:234,run2:208,land:81,width:83,landSide:'W',first:'N',u:22,n1:10,nMid:3,n2:9,
-  pos:'A1棟北側、電信機房東側／無障礙電梯西側（建築一層/二層平面 U22，Yi黑線範例）：起踏階1在東端北跑，1→10向西上行（9@26=234、梯寬82.5），西端轉折11→13，南跑14→22向東上行（8@26=208），22在東端到2F出無障礙通路。平面標示x402~448/y262~328（電梯井x470~510西側）'},
- {id:'ST-A2-23',name:'A2棟南側樓梯 2F→3F（U20）',floor:'A2',rise:320,run:312,run2:182,land:115,width:125,landSide:'E',first:'S',u:20,n1:13,nMid:0,n2:7,
+ {id:'ST-A1-12',grp:'A-1',name:'A棟北側無障礙樓梯 1F→2F（U22）',floor:'AF',rise:350,run:234,run2:208,land:81,width:83,landSide:'W',first:'N',u:22,n1:10,nMid:3,n2:9,
+  pos:'A棟1層北側（1層A1/A2一起、不分棟）、電信機房東側／無障礙電梯西側（建築一層/二層平面 U22，Yi黑線範例）：起踏階1在東端北跑，1→10向西上行（9@26=234、梯寬82.5），西端轉折11→13，南跑14→22向東上行（8@26=208），22在東端到2F出無障礙通路。平面標示x402~448/y262~328（電梯井x470~510西側）'},
+ {id:'ST-A2-23',grp:'A2-2',name:'A2棟南側樓梯 2F→3F（U20）',floor:'A2',rise:320,run:312,run2:182,land:115,width:125,landSide:'E',first:'S',u:20,n1:13,nMid:0,n2:7,
   pos:'A2棟南側樓梯間（建築二層平面 U20）：起踏階1在西端南跑（西側108為入口段），1→13向東上行（12@26=312、梯寬125），東端平台115，北跑14→20向西上行（梯寬135），20在西端到3F梯廳。平面標示x207~285/y462~538。A2棟1F為停車場，南側無1F→2F梯'},
- {id:'ST-A2-34',name:'A2棟南側樓梯 3F→4F（U20）',floor:'A3',rise:320,run:234,run2:234,land:120,width:125,landSide:'E',first:'S',u:20,n1:10,nMid:0,n2:10,
+ {id:'ST-A2-34',grp:'A2-3',name:'A2棟南側樓梯 3F→4F（U20）',floor:'A3',rise:320,run:234,run2:234,land:120,width:125,landSide:'E',first:'S',u:20,n1:10,nMid:0,n2:10,
   pos:'A2棟南側樓梯間（建築三層平面 U20、四層平面到達編號核對）：起踏階1在西端南跑（西側181為梯廳段），1→10向東上行（9@26=234、梯寬125），東端平台120，北跑11→20向西上行（梯寬135），20在西端到4F梯廳。平面標示x221~286/y462~538'},
- {id:'ST-A1-34',name:'A1棟南側樓梯 3F→4F（U20）',floor:'A3',rise:320,run:234,run2:234,land:110,width:130,landSide:'W',first:'N',u:20,n1:10,nMid:0,n2:10,
+ {id:'ST-A1-34',grp:'A1-3',name:'A1棟南側樓梯 3F→4F（U20）',floor:'A3',rise:320,run:234,run2:234,land:110,width:130,landSide:'W',first:'N',u:20,n1:10,nMid:0,n2:10,
   pos:'A1棟南側樓梯間西段（建築三層平面 U20）：起踏階1在東端北跑，1→10向西上行（9@26=234、梯寬130），西端平台110，南跑11→20向東上行，20在東端到4F梯廳（東段為梯廳）。平面標示x402~447/y462~538'},
- {id:'ST-A1-23',name:'A1棟鋼梯 地面→3F（U20）',floor:'A2',steel:1,rise:320,run:243,land:120,width:110,u:20,n1:10,n2:10,pos:'A1棟Y5東側外（靠溪山路側，建築二層/三層平面 U20、Yi紅圈寫「3」者）：起踏階1在北端（無障礙電梯南側），1→10向南上行（9@27=243、平面標梯寬120，模型依Yi與DS1東帶同寬約110待確認），中間平台120，11→20向南上行（9@27=243），20在南端接D20門進3F梯廳；欄杆沿外側連續、平台外緣轉彎到門邊（A4.04詳圖2/3/6，3mm鍍鋅花紋鋼板踏階）'},
- {id:'ST-A2-4M',name:'A2棟夾層梯 4F→MFL（客廳單跑×2・U15）',floor:'A4',mezz:1,rise:300,run:336,land:0,width:80,u:15,
+ {id:'ST-A1-23',grp:'A1-2',name:'A1棟鋼梯 地面→3F（U20）',floor:'A2',steel:1,rise:320,run:243,land:120,width:110,u:20,n1:10,n2:10,pos:'A1棟Y5東側外（靠溪山路側，建築二層/三層平面 U20、Yi紅圈寫「3」者）：起踏階1在北端（無障礙電梯南側），1→10向南上行（9@27=243、平面標梯寬120，模型依Yi與DS1東帶同寬約110待確認），中間平台120，11→20向南上行（9@27=243），20在南端接D20門進3F梯廳；欄杆沿外側連續、平台外緣轉彎到門邊（A4.04詳圖2/3/6，3mm鍍鋅花紋鋼板踏階）'},
+ {id:'ST-A2-4M',grp:'A2-4',name:'A2棟夾層梯 4F→MFL（客廳單跑×2・U15）',floor:'A4',mezz:1,rise:300,run:336,land:0,width:80,u:15,
   pos:'A2棟4F客廳南側單跑夾層梯共2座（建築四層平面 U15×2、14@24=336、寬80）：西座起踏階1在西端，1→15向東上行；東座起踏階1在東端，1→15向西上行（兩座方向相反）。平面標示x88~152/y430~452（西座向東）＋x195~253/y430~452（東座向西）。南側RC梯只到4F梯廳、不續上夾層；夾層梯材質圖面未標、待確認，不計鋼筋/模板/混凝土'},
- {id:'ST-A1-4M',name:'A1棟夾層梯 4F→MFL（客廳單跑×2・U15）',floor:'A4',mezz:1,rise:300,run:336,land:0,width:70,u:15,
+ {id:'ST-A1-4M',grp:'A1-4',name:'A1棟夾層梯 4F→MFL（客廳單跑×2・U15）',floor:'A4',mezz:1,rise:300,run:336,land:0,width:70,u:15,
   pos:'A1棟4F客廳東側單跑夾層梯共2座並排（建築四層平面 U15×2、14@24=336、寬70）：起踏階1都在北端，1→15向南上行至夾層。平面標示x452~461＋x463~472/y368~435（雙座向南）。南側RC梯只到4F梯廳、不續上夾層；材質圖面未標、待確認，不計鋼筋/模板/混凝土'},
- {id:'ST-B-12',name:'B棟南側安全梯 1F→2F（單戶・U18）',floor:'BF',rise:320,run:200,run2:200,land:100,width:100,landSide:'W',first:'S',u:18,n1:9,nMid:0,n2:9,
+ {id:'ST-B-12',grp:'B-1',name:'B棟南側安全梯 1F→2F（單戶・U18）',floor:'BF',rise:320,run:200,run2:200,land:100,width:100,landSide:'W',first:'S',u:18,n1:9,nMid:0,n2:9,
   pos:'B1~B6每戶南側安全梯（建築B棟一層平面 U18）：起踏階1在東端南跑（東側為門廳/FSD2門），1→9向西上行（8@25=200、梯寬100），西端平台100，北跑10→18向東上行，18在東端到2F門廳。平面標示x186~294/y412~498（南帶西段，東段為門廳，非舊版整段）'},
- {id:'ST-B-23',name:'B棟南側安全梯 2F→3F（單戶・U18）',floor:'BF',rise:320,run:200,run2:200,land:100,width:100,landSide:'W',first:'S',u:18,n1:9,nMid:0,n2:9,
+ {id:'ST-B-23',grp:'B-2',name:'B棟南側安全梯 2F→3F（單戶・U18）',floor:'BF',rise:320,run:200,run2:200,land:100,width:100,landSide:'W',first:'S',u:18,n1:9,nMid:0,n2:9,
   pos:'B1~B6每戶南側安全梯（建築B棟二層平面「安全梯」U18/D18）：起踏階1在東端南跑，1→9向西上行（8@25=200、梯寬100），西端平台100，北跑10→18向東上行，18在東端到3F梯廳。平面標示x186~294/y412~498'},
- {id:'ST-B-3M',name:'B棟夾層梯 3F→MFL（單戶・客廳單跑×2・U15）',floor:'BF',mezz:1,rise:300,run:336,land:0,width:75,u:15,
+ {id:'ST-B-3M',grp:'B-3',name:'B棟夾層梯 3F→MFL（單戶・客廳單跑×2・U15）',floor:'BF',mezz:1,rise:300,run:336,land:0,width:75,u:15,
   pos:'B1~B6每戶3F客廳中段單跑夾層梯共2座並排（建築B棟三層平面 U15×2、14@24=336、寬75）：起踏階1都在北端，1→15向南上行至夾層臥室。平面標示x307~319＋x322~334/y290~410（雙座向南）。南側安全梯只到3F、不續上夾層；材質圖面未標、待確認，不計鋼筋/模板/混凝土'}];
 var curStair='ST-A2-23',stairState={stair:'ST-A2-23'};
+/* 樓梯分頁樓層分法（2027-01-03 Yi）：A棟跟B棟F層改1層；A棟1層一起（不分A1/A2），
+   其他分A1棟/A2棟/B棟——A1、A2各2~4層、B棟1~3層，樓梯編號依所選樓層列出。
+   只換樓梯分頁的樓層選單，離開分頁還原樑筋等分頁的F層選單，不影響其他分頁。 */
+var STAIR_FLOORS=[['A-1','A棟 1層'],['A1-2','A1棟 2層'],['A2-2','A2棟 2層'],
+ ['A1-3','A1棟 3層'],['A2-3','A2棟 3層'],['A1-4','A1棟 4層'],['A2-4','A2棟 4層'],
+ ['B-1','B棟 1層'],['B-2','B棟 2層'],['B-3','B棟 3層']];
+var NORMAL_FLOORS=[['AF','A棟 F層（基礎樑）'],['A2','A棟 2層'],['A3','A棟 3層（牆筋）'],
+ ['A4','A棟 4層（牆筋）'],['BF','B棟 F層（基礎樑）']];
+var floorOptMode='normal';
+function stairGrpLab(grp){
+  var f=STAIR_FLOORS.filter(function(x){return x[0]===grp;})[0];
+  return f?f[1]:grp;}
+function setFloorOptions(stairMode){
+  var mode=stairMode?'stair':'normal';
+  if(floorOptMode===mode)return;
+  floorOptMode=mode;
+  floorSel.innerHTML='';
+  (stairMode?STAIR_FLOORS:NORMAL_FLOORS).forEach(function(f){
+    var o=document.createElement('option');o.value=f[0];o.textContent=f[1];
+    floorSel.appendChild(o);});
+  if(stairMode){
+    var st=STAIRS.filter(function(x){return x.id===curStair;})[0]||STAIRS[0];
+    floorSel.value=st.grp;
+  }else floorSel.value=cur.floor;
+}
+function syncStairPickers(){ /* 樓層選單＋樓梯編號選單跟所選樓梯同步 */
+  setFloorOptions(true);
+  var st=STAIRS.filter(function(x){return x.id===curStair;})[0]||STAIRS[0];
+  floorSel.value=st.grp;
+  fillStairs();
+}
 function stairSpec(st){
   var L=st.run+st.land;
   var t=L<350?[15,[3,12],[3,20],[3,20]]:L<450?[15,[4,12],[4,20],[3,20]]:
@@ -4441,13 +4479,17 @@ function stairItems(st){
 }
 function fillStairs(){
   var sel=document.getElementById('stairSel');sel.innerHTML='';
-  STAIRS.forEach(function(st){
+  var curSt=STAIRS.filter(function(x){return x.id===curStair;})[0]||STAIRS[0];
+  var grp=document.createElement('optgroup');
+  grp.label=stairGrpLab(curSt.grp)+(curSt.grp==='A-1'?'（A1/A2一起）':'');
+  STAIRS.filter(function(st){return st.grp===curSt.grp;}).forEach(function(st){
     var o=document.createElement('option');o.value=st.id;
     var sp=stairSpec(st);
     o.textContent=st.id+'　'+st.name+(st.steel?'（鋼梯 A4.04）':st.mezz?'（夾層單跑・材質待確認）':'（BAR-A #'+sp.A[0]+'@'+sp.A[1]+'）');
-    sel.appendChild(o);});
+    grp.appendChild(o);});
+  sel.appendChild(grp);
   sel.value=curStair;
-  document.getElementById('count').textContent='樓梯依階梯編號逐座重核（2027-01-03 Yi邏輯：編號1＝起踏階，依1→最大編號U推爬升方向；建築平面圖一~四層/B1~B6）：A1北側無障礙梯U22（1東端北跑→10西→轉折11~13→22東端南跑）；A二樓3座——北側直通梯U22、A2南側梯U20（1西端南跑→13東→平台→20西端北跑）、東側鋼構梯U20（1北端→10→平台120→20南端接D20）；A2南側3F→4F U20（1西→10東→平台→20西）；A1南側3F→4F U20（1東端北跑→10西→平台→20東端南跑）；夾層梯U15：A2西座向東/東座向西、A1雙座向南、B雙座向南（材質待確認不計量）；B南側安全梯U18（1東端南跑→9西→平台→18東端北跑，東段門廳不含梯段）。全部先標右邊平面圖、已同步整體3D；RC梯配筋依S3.01套表。新增部位先在平面圖標示跟Yi確認、再加入3D（Yi規則）';
+  document.getElementById('count').textContent='樓層分法：A棟1層一起（不分A1/A2）、2層以上分A1棟/A2棟、B棟1~3層，樓梯編號依所選樓層列出。樓梯依階梯編號逐座重核（2027-01-03 Yi邏輯：編號1＝起踏階，依1→最大編號U推爬升方向；建築平面圖一~四層/B1~B6）：A1北側無障礙梯U22（1東端北跑→10西→轉折11~13→22東端南跑）；A二樓3座——北側直通梯U22、A2南側梯U20（1西端南跑→13東→平台→20西端北跑）、東側鋼構梯U20（1北端→10→平台120→20南端接D20）；A2南側3F→4F U20（1西→10東→平台→20西）；A1南側3F→4F U20（1東端北跑→10西→平台→20東端南跑）；夾層梯U15：A2西座向東/東座向西、A1雙座向南、B雙座向南（材質待確認不計量）；B南側安全梯U18（1東端南跑→9西→平台→18東端北跑，東段門廳不含梯段）。全部先標右邊平面圖、已同步整體3D；RC梯配筋依S3.01套表。新增部位先在平面圖標示跟Yi確認、再加入3D（Yi規則）';
 }
 
 /* A1棟鋼梯幾何（A4.04詳圖2：9@27=243＋中間平台120＋9@27=243＋上端平台240判讀接D20門、寬約110（與延伸DS1版同寬、內外緣齊平）、10@16=160×2段，
@@ -13405,6 +13447,7 @@ function switchTab(which){
   if(curTab==='frame')frameState.floor=cur.floor;
   if(which==='frame'&&curTab!=='frame')prevTabBeforeFrame=curTab;
   curTab=which;
+  setFloorOptions(which==='stair'); /* 樓梯分頁樓層改1層/A1/A2/B分法，其餘分頁還原F層 */
   frameActive=(which==='frame');
   if(frameActive)setFrameFullscreen(true);
   else{setFrameFullscreen(false);exitNativeFullscreen();}
@@ -13498,7 +13541,7 @@ function switchTab(which){
     cur.floor=slabState.floor;floorSel.value=cur.floor;curSlab=slabState.slab;
     fillSlabs();buildSlab();resize();setView('iso');
   }else if(which==='stair'){
-    curStair=stairState.stair;fillStairs();buildStair();resize();setView('iso');
+    curStair=stairState.stair;syncStairPickers();buildStair();resize();setView('iso');
   }else if(which==='steel'){
     curSteel=steelState.steel;fillSteel();buildSteel();resize();setView('iso');
   }else if(which==='pile'){
