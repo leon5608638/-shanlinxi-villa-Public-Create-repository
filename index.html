@@ -1089,22 +1089,22 @@ function tagPart(o,id,name){
   if(o&&o.userData){o.userData.partId=id;if(name)o.userData.partName=name;}
   return o;
 }
-function textSprite(text,color,scale){
+function textSprite(text,color,scale,opts){ /* opts:{bg,fg,lw} 地標高程標籤專用醒目配色 */
   if(suppressTextSprites)return new THREE.Object3D();
   var fs=54,pad=26;
   var c=document.createElement('canvas');var g=c.getContext('2d');
   g.font='700 '+fs+'px "PingFang TC","Microsoft JhengHei",sans-serif';
   c.width=Math.ceil(g.measureText(text).width)+pad*2;c.height=fs+pad*1.5;
   g=c.getContext('2d');
-  g.fillStyle='rgba(10,15,22,0.82)';
+  g.fillStyle=(opts&&opts.bg)||'rgba(10,15,22,0.82)';
   var r=18;g.beginPath();
   g.moveTo(r,2);g.lineTo(c.width-r,2);g.quadraticCurveTo(c.width-2,2,c.width-2,r);
   g.lineTo(c.width-2,c.height-r);g.quadraticCurveTo(c.width-2,c.height-2,c.width-r,c.height-2);
   g.lineTo(r,c.height-2);g.quadraticCurveTo(2,c.height-2,2,c.height-r);
   g.lineTo(2,r);g.quadraticCurveTo(2,2,r,2);g.closePath();g.fill();
-  g.strokeStyle=color;g.lineWidth=3;g.stroke();
+  g.strokeStyle=color;g.lineWidth=(opts&&opts.lw)||3;g.stroke();
   g.font='700 '+fs+'px "PingFang TC","Microsoft JhengHei",sans-serif';
-  g.fillStyle='#f2f7fc';g.textAlign='center';g.textBaseline='middle';
+  g.fillStyle=(opts&&opts.fg)||'#f2f7fc';g.textAlign='center';g.textBaseline='middle';
   g.fillText(text,c.width/2,c.height/2+2);
   var tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
   var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
@@ -1663,6 +1663,32 @@ function drawPlan(){
   }
   function el(n,at,parent){var e=document.createElementNS(NS,n);
     for(var k in at)e.setAttribute(k,at[k]);(parent||svg).appendChild(e);return e;}
+  /* A1棟參層東/南延伸（S1.03參層紅圈，2027-01-02 Yi「沒有就再補上」查核：原模型只有主量體矩形版，延伸未畫，已補）：
+     東側X5軸外約110cm判讀（Y2列至南緣）、南側Y1軸外約100cm判讀（西起第二支H300西側約至東緣）；
+     H500：Y2/Y1列東延＋X5線南延；H300：東緣＋南跨第二支（Y2列至南緣）；DS1版L形（東帶＋南帶）；
+     肆層平面無此延伸（S1.03肆層核對），僅參層3FL。平面座標：X5=510、東緣526、Y2=460、Y1=540、南緣565、第二支H300 x=480 */
+  function drawA1Ext(parent){
+    var g=el('g',{},parent);
+    el('rect',{x:510,y:460,width:16,height:105,fill:'rgba(45,212,191,.30)',
+      stroke:'#2dd4bf','stroke-width':1.8},g); /* 東帶DS1 */
+    el('rect',{x:471,y:540,width:55,height:25,fill:'rgba(45,212,191,.30)',
+      stroke:'#2dd4bf','stroke-width':1.8},g); /* 南帶DS1 */
+    [[510,460,526,460],[510,540,526,540],[510,540,510,565]].forEach(function(L){
+      el('line',{x1:L[0],y1:L[1],x2:L[2],y2:L[3],stroke:'#ffa31a','stroke-width':6,opacity:.95},g);}); /* H500延伸 */
+    [[526,460,526,565],[480,460,480,565]].forEach(function(L){
+      el('line',{x1:L[0],y1:L[1],x2:L[2],y2:L[3],stroke:'#ffd23f','stroke-width':4.5,opacity:.95},g);}); /* H300東緣/南跨第二支 */
+    var t1=el('text',{x:572,y:548,'text-anchor':'middle'},g);
+    t1.textContent='A1參層東/南延伸';t1.style.fill='#5eead4';
+    t1.style.fontSize='12px';t1.style.fontWeight='700';
+    t1.style.paintOrder='stroke';t1.style.stroke='rgba(10,15,25,.88)';t1.style.strokeWidth='3px';
+    var t2=el('text',{x:572,y:564,'text-anchor':'middle'},g);
+    t2.textContent='H500/H300+DS1（補上）';t2.style.fill='#99f6e4';
+    t2.style.fontSize='11px';t2.style.fontWeight='700';
+    t2.style.paintOrder='stroke';t2.style.stroke='rgba(10,15,25,.88)';t2.style.strokeWidth='3px';
+    var tt=el('title',{},g);
+    tt.textContent='A1棟參層東/南延伸（S1.03參層紅圈）：H500東延/南延、H300東緣與南跨第二支、DS1版L形，僅參層3FL，肆層無';
+    return g;
+  }
   function drawPilesPlan(){
     /* 選構材分頁（樑/柱/牆/版/樓梯/鋼構）平面圖只顯示建築本體並放大好點選；
        排樁/鋼軌樁/結構3D模型才展開排樁、空橋基礎與紅檜圖幅 */
@@ -1991,6 +2017,7 @@ function drawPlan(){
       (function(){g.addEventListener('click',function(){steelGo(colId);});
         g.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();steelGo(colId);}});})();
     });
+    if(sm.bld!=='B')drawA1Ext(svg); /* A1參層延伸鋼梁/DS1（紅圈補上） */
     if(sm.bld!=='B'){ /* A1棟鋼梯平面位置（A4.04＋風格圖紅圈，Y5東側外（靠溪山路側）北端地面起步向南上行、中間平台120、上端平台240判讀延伸接南端D20門（3F）、鋼梯與平台欄杆，2027-01-02 Yi更正）點選切換 */
       var gg=el('g',{class:'seg clickable',tabindex:'0',role:'button',
         'aria-label':'選擇 A1棟鋼梯'});
@@ -2020,7 +2047,7 @@ function drawPlan(){
     }
     document.getElementById('planCap').innerHTML=(sm.bld==='B'?
       'B棟鋼構平面（S1.04）：紅橘SC1柱位每戶6支（Y7/Y6/Y5×X6/X7，1F SRC至2FL收頭、2F起純鋼）、橘色H500/H488大樑格線；Y5a平台角柱H200非SC1；':
-      'A棟鋼構平面（S1.03參層判讀）：紅橘SC1柱位、橘色H500大樑格線、藍色A1棟鋼梯（A4.04，Y5東側外（靠溪山路側）北端地面起步向南上行、中間平台120、上端平台240判讀延伸接南端D20門（3F）、鋼梯與平台欄杆，點選切換）；')+
+      'A棟鋼構平面（S1.03參層判讀）：紅橘SC1柱位、橘色H500大樑格線、藍色A1棟鋼梯（A4.04，Y5東側外（靠溪山路側）北端地面起步向南上行、中間平台120、上端平台240判讀延伸接南端D20門（3F）、鋼梯與平台欄杆，點選切換）；青綠L形＝A1參層東/南延伸（S1.03參層紅圈補上：東延約110/南延約100判讀、H500東延南延/H300東緣與南跨第二支/DS1版，僅參層3FL、肆層無）；')+
       '<b style="color:var(--accent)">點柱選鋼柱、點樑線選鋼樑</b>，其他構材（B棟1F SC1 SRC／平台角柱H200／SPC1/SC2/H300/H350/H400/H450/A1鋼梯/DS1）用上方選單。簡化重繪，不按比例。';
     document.getElementById('planHead').textContent='鋼構平面位置（'+(sm.bld==='B'?'S1.04 B棟':'S1.03 A棟參層')+'）';
     return;
@@ -2288,6 +2315,7 @@ function drawPlan(){
     el('line',{x1:514,y1:522,x2:532,y2:522,stroke:'#e2e8f0','stroke-width':2.2},sg2); /* 平台端部欄杆 */
     stext(578,436,'A1棟鋼梯 A4.04','#7dd3fc',12.5);
     stext(578,454,'北端起步向南上行・平台接D20門','#bae6fd',11.5);
+    drawA1Ext(sg2); /* A1參層東/南延伸 H500/H300+DS1（紅圈補上，右邊圖同步） */
   }
   if(curTab==='frame'&&(mode==='wall'||mode==='slab'||mode==='steel')){
     /* 資訊平面圖選牆/選版/選鋼構（比照選樑/選柱）：點構件跳相關資訊 */
@@ -2372,7 +2400,10 @@ function drawPlan(){
         el('line',{x1:514,y1:522,x2:532,y2:522,stroke:'#e2e8f0','stroke-width':2.2},gg2); /* 平台端部欄杆 */
         var tt4=el('text',{x:578,y:436,'text-anchor':'middle'},gg2);
         tt4.textContent='A1棟鋼梯 A4.04';tt4.style.fill='#7dd3fc';
-        oclick(gg2,'steel','A1-STAIR',planFloor);}
+        oclick(gg2,'steel','A1-STAIR',planFloor);
+        var ge=drawA1Ext(og2);ge.setAttribute('class','seg clickable');
+        ge.setAttribute('aria-label','選擇 A1參層延伸 DS1版');
+        oclick(ge,'steel','DS1',planFloor);}
     }
   }
   if(plan.axis){
@@ -2386,7 +2417,7 @@ function drawPlan(){
   }
   document.getElementById('planCap').innerHTML=curTab==='frame'
     ?(mode==='beam'
-      ?(frameLiftOn?'高程（抬高後）：A棟1FL GL+150、2FL室內GL+510／車道面GL+480（室內高車道面30cm）；':'高程（原設計）：A棟1FL GL+10、2FL室內GL+360／車道面GL+330（室內高車道面30cm）；')+'整體結構獨立選取（不帶樑筋/柱筋頁的選擇）：橘色＝整體結構目前所選樑；<b style="color:var(--accent)">點平面樑只在整體結構 3D 高亮</b>，點 3D 模型樑才跳樑筋頁；右上青綠長條＝空橋橋面DS1版＋H350兩跨（S1.02）、粉紅F1×6＝空橋基礎130×130×40（間距約390/橫向約165判讀）；下方「空橋」可開關；北側青綠長條＝CS1懸臂版整塊（WB/B11/CS1/B12/B13/FCB整排，西端收在WB/B7交點柱、不往西延伸）、左上灰帶＝車道坡道、綠線＝H1/弧形車道牆（接H1在2FL環繞紅檜580、東延至A棟版緣）；藍色踏階帶＝A1棟鋼梯平面位置（A4.04詳圖2＋風格圖紅圈：Y5東側外（靠溪山路側）沿牆直跑、北端地面起步向南上行（爬升方向反過來，2027-01-02 Yi更正）、中間平台120、上端平台240判讀延伸接南端D20門（3F）、鋼梯與平台欄杆，9@27＋中間平台120＋9@27＋上端平台240判讀接D20門、寬120，地面→3F，整體3D已同步、原錯誤位置已刪除）判讀示意。簡化重繪，不按比例。'
+      ?(frameLiftOn?'高程（抬高後）：A棟1FL GL+150、2FL室內GL+510／車道面GL+480（室內高車道面30cm）；':'高程（原設計）：A棟1FL GL+10、2FL室內GL+360／車道面GL+330（室內高車道面30cm）；')+'整體結構獨立選取（不帶樑筋/柱筋頁的選擇）：橘色＝整體結構目前所選樑；<b style="color:var(--accent)">點平面樑只在整體結構 3D 高亮</b>，點 3D 模型樑才跳樑筋頁；右上青綠長條＝空橋橋面DS1版＋H350兩跨（S1.02）、粉紅F1×6＝空橋基礎130×130×40（間距約390/橫向約165判讀）；下方「空橋」可開關；北側青綠長條＝CS1懸臂版整塊（WB/B11/CS1/B12/B13/FCB整排，西端收在WB/B7交點柱、不往西延伸）、左上灰帶＝車道坡道、綠線＝H1/弧形車道牆（接H1在2FL環繞紅檜580、東延至A棟版緣）；藍色踏階帶＝A1棟鋼梯平面位置（A4.04詳圖2＋風格圖紅圈：Y5東側外（靠溪山路側）沿牆直跑、北端地面起步向南上行（爬升方向反過來，2027-01-02 Yi更正）、中間平台120、上端平台240判讀延伸接南端D20門（3F）、鋼梯與平台欄杆，9@27＋中間平台120＋9@27＋上端平台240判讀接D20門、寬120，地面→3F，整體3D已同步、原錯誤位置已刪除）；青綠L形＝A1參層東/南延伸（S1.03參層紅圈補上：H500/H300+DS1，僅參層3FL）判讀示意。簡化重繪，不按比例。'
       :mode==='wall'
       ?'選牆模式：<b style="color:var(--accent)">點平面任一面牆跳該牆資訊</b>（牆厚/牆高/配筋/用量），橘色＝目前選取牆型；上方查找也可搜尋牆。簡化重繪，不按比例。'
       :mode==='slab'
@@ -3669,6 +3700,9 @@ function extraOrderItems(floor){
     items.push(ntNote('空橋DS1版＋H350鋼樑兩跨／SC2 H200鋼柱／底鈑錨栓：鋼構另計，不計鋼筋重'));
     items.push(ntNote('A1棟鋼梯（A4.04詳圖2/3/6，地面→3FY5東側外（靠溪山路側），3mm鍍鋅花紋鋼板踏階、兩側鋼板厚度未標待確認）：鋼構另計不計鋼筋重，原A1 RC梯計量已刪除更正；A1內側樓梯（A4.02詳圖2/A4.01安全梯，RC梯形式、配筋S3.01）目前未列計待確認；雨遮圖面無，未加3D'));
   }
+  if(floor==='A3'){
+    items.push(ntNote('A1參層東/南延伸（S1.03參層紅圈補上，僅3FL）：H500東延/南延合計約3.20m＋H300東緣/南跨第二支合計約8.40m＋DS1版L形約7.5m2判讀（東延約110/南延約100圖面比例量測）；鋼構/DECK另計不計鋼筋重，DS1延伸RC量見混凝土分頁3FL列；肆層無此延伸'));
+  }
   if(floor==='BF'){
     s0Items().forEach(function(it){items.push(it);});
     items.push(ntNote('B棟露台平台DS1版＋H400鋼樑／下方鋼柱H200×200（每戶2支）：鋼構另計，不計鋼筋重'));
@@ -4513,7 +4547,7 @@ var STEEL_MEMBERS={
    pos:'A棟參/肆層大樑、B棟貳/參層大樑（S1.03/S1.04平面H500，跨距依柱距判讀）',
    stud:'SHEAR STUD 19φx100L@200雙排（H>350，S5.01），與DS1 DECK+RC版合成',
    conn:'樑柱剛接Fix（S5.02鋼柱與大梁彎矩接合）：翼緣C.P.全滲透焊（T.&B. FLG.）、腹板接合板PL Tw、2xn-M22 S10T H.S.B.（大樑表：N=5、L=400、E=50、Tw=15）；樑與樑彎矩接合（剛接）N-M20',
-   note:'上翼緣齊DS1版底（版厚15）；B面R6側2F/3F陽台兩側邊樑即H500（S1.04，陽台DS1版寬765×深277.5、北緣H300），已加進整體3D'},
+   note:'上翼緣齊DS1版底（版厚15）；B面R6側2F/3F陽台兩側邊樑即H500（S1.04，陽台DS1版寬765×深277.5、北緣H300），已加進整體3D；A1參層東/南延伸H500東延/南延合計約3.20m（S1.03參層紅圈補上，僅3FL）已加進整體3D/右邊圖'},
  'H488':{kind:'beam',len:765,bld:'B',name:'H488鋼大樑（B棟）',sec:'H-488x300x11x18',H:488,B:300,tw:11,tf:18,mat:'SN400',rigid:1,
    pos:'B棟貳/參層Y7柱線大樑（S1.04平面H488）',
    stud:'SHEAR STUD 19φx100L@200雙排（H>350）',
@@ -4535,7 +4569,7 @@ var STEEL_MEMBERS={
    conn:'屋脊接合（S5.02 H350&SC1屋脊鋼樑接合：PL15t、2x4-M20 H.S.B.、加勁板PL15 E.S.）；小樑鉸接表H350：N=3、L=240、E=55、Tw=10（S10T M20）',
    note:'模型斜置示意屋頂斜樑'},
  'H300':{kind:'beam',len:565,bld:'A',name:'H300鋼小樑',sec:'H-300x150x6.5x9',H:300,B:150,tw:6.5,tf:9,mat:'SN400',rigid:0,
-   pos:'A/B棟各層小樑（S1.03/S1.04平面綠色H300，支承DS1版）；B棟面R6側2F/3F陽台北緣邊樑亦H300（S1.04）',
+   pos:'A/B棟各層小樑（S1.03/S1.04平面綠色H300，支承DS1版）；B棟面R6側2F/3F陽台北緣邊樑亦H300（S1.04）；A1參層東/南延伸東緣H300＋南跨第二支H300各約4.20m（S1.03參層紅圈補上，僅3FL）',
    stud:'SHEAR STUD 19φx100L@200單排（H<=350）',
    conn:'小樑與大樑接合（鉸接Hinge，S5.02）：腹板接合板PL Tw、n-M20 S10T H.S.B.（小樑表H300：N=2、L=160、E=70、Tw=10）',
    note:'小樑位置依平面判讀，間距施工前依鋼構圖複核'},
@@ -4545,7 +4579,7 @@ var STEEL_MEMBERS={
    conn:'A4.04詳圖3鋼構樓梯接合剖面、詳圖6樓梯外側鋼板樣式；兩側鋼板與固定座鈑厚度詳結構圖說（結構圖未標、待確認）；鋼梯與中間/上端平台欄杆（外側＋平台端部）依A3.01網欄形式建模、規格無詳圖待確認',
    note:'2027-01-01 Yi確認A4.04鋼梯即A1棟樓梯，原RC梯資料已刪除更正（A4.04標題作A2棟、命名不一致依Yi確認以A1為準）；雨遮圖面無未加；A1內側另有樓梯（A4.02詳圖2、A4.01安全梯，RC梯形式、配筋S3.01）目前未列計待確認；鋼梯不計鋼筋/模板，側板厚度未定重量另計'},
  'DS1':{kind:'deck',bld:'A',name:'DS1 DECK+RC版',sec:'版厚150 DECK+RC',H:150,B:0,tw:0,tf:0,mat:'DECK+RC',
-   pos:'A棟參/肆層、B棟貳/參層樓版及B棟面R6側2F/3F陽台版（S1.03/S1.04平面DS1，陽台寬765×深277.5、北緣H300/兩側H500）',
+   pos:'A棟參/肆層、B棟貳/參層樓版及B棟面R6側2F/3F陽台版（S1.03/S1.04平面DS1，陽台寬765×深277.5、北緣H300/兩側H500）；含A1參層東/南延伸L形DS1約7.5m2判讀（東延約110/南延約100，S1.03參層紅圈補上，僅3FL、肆層無）',
    stud:'鋼樑上翼緣SHEAR STUD 19φx100L@200（H>350雙排/H<=350單排）與版合成；RC牆與鋼樑接合另有#4@150/#4@200補強筋（S5.01剖面）',
    conn:'DECK鋼承版鋪於鋼樑上翼緣、澆置RC至版厚15cm；版筋依DECK廠商/圖說（本頁未計版筋，撿料未計鋼構與DECK）',
    note:'屋頂版未標柱處材質與施作方式詳建築圖說，設計靜載重DL<=150kgf/m2（S1.03/S1.04註1）'}
@@ -5281,6 +5315,12 @@ var PART_INFO={
   ['更正','2027-01-01 Yi確認A4.04鋼梯即A1棟樓梯，原A1 RC梯資料（ST-A1-12/34/4M及配筋/模板計量）已刪除；A4.04圖面標題作「A2棟(2~3F)樓梯剖面」，與A1棟命名不一致，依Yi確認以A1棟為準'],
   ['內側樓梯查核','A1內側另有樓梯：1F→2F A4.02詳圖2「樓梯與電梯剖面/A1棟」（22@15.91=350、9@26=234）、3F→4F A4.01剖面安全梯（9@26=234），圖面形式對應S3.01樓梯配筋詳圖、屬RC梯；依更正指示目前未列入計量，是否恢復列計待確認。A2內側安全梯RC梯（A4.01剖面、平面A2.04~A2.06、配筋S3.01）、B內側安全梯RC梯（A4.02詳圖1 B1~B6棟剖面、配筋S3.01）已列計'],
   ['計量','鋼梯另計，不計入鋼筋撿料與模板；側板厚度未定，重量待確認後另計。樓梯分頁ST-A1-23、鋼構分頁「A1棟鋼梯」可看單體']]},
+ a1ext:{name:'A1參層東/南延伸（H500/H300+DS1）',rows:[['位置','A1棟參層（3FL版）東南側：東側X5軸外約110cm判讀（Y2列至南緣）、南側Y1軸外約100cm判讀，鋼梯上端平台/D20門旁（S1.03參層結構平面紅圈，2027-01-02 Yi查核補上；原模型只有主量體矩形版、延伸未畫）'],
+  ['鋼樑','H500（H-500x200x10x16 SN400，剛接Fix）：Y2列東延約1.10m、Y1列東延約1.10m、X5線南延約1.00m，合計約3.20m；H300（H-300x150x6.5x9 SN400，鉸接Hinge）：東緣約4.20m＋南跨第二支約4.20m（Y2列至南緣），合計約8.40m；剪力釘同DS1合成（H500雙排/H300單排19φx100L@200）'],
+  ['版','DS1 150 DECK+RC L形：東帶約1.10x4.20m＋南帶西段約2.84x1.00m，延伸面積約7.5m2判讀；版面齊3FL'],
+  ['樓層','僅參層3FL有此延伸；S1.03肆層平面核對無東/南延伸（東側僅鋼梯投影），4FL未加、不假設'],
+  ['尺寸判讀','圖面未標延伸尺寸，東延約110/南延約100/南帶寬約394cm依S1.03參層比例量測（X4-X5軸距745、Y2-Y1軸距320校核），非放樣尺寸，施工前依鋼構圖複核'],
+  ['計量','鋼樑/DECK鋼構另計不計鋼筋重（版筋/撿料備註列A棟3層）；DS1延伸RC約7.5m2x平均厚0.12m約0.9m3，已併入混凝土分頁A棟3FL DS1列（4FL不加）']]},
  bldB:{name:'B棟',rows:[['構成','B1~B6同型單戶，北側平台一排，棟中心距12.4m'],
   ['高程','1FL 原設計EL1658.55（高A棟15cm）；抬高後EL1659.75（低A棟1FL GL+150 EL1659.80共5cm）'],
   ['配筋','樑/柱/牆/版見各分頁（單戶計量，全案乘6戶）'],
@@ -6054,9 +6094,9 @@ function renderFramePanel(){
     '<li><span class="sw" style="background:#ffd23f"></span>鋼小樑（黃，鉸接Hinge）<span class="n">H300</span></li>'+
     '<li><span class="sw" style="background:#ffe600"></span>剪力釘STUD（亮黃）<span class="n">19φ@200/@150</span></li>'+
     '<li><span class="sw" style="background:#94a3b8"></span>DS1波形DECK+RC／屋頂（灰）<span class="n">t=15</span></li>'+
+    '<li><span class="sw" style="background:#2dd4bf"></span>A1參層東/南延伸（紅圈補上）<span class="n">H500東延/南延＋H300東緣/南跨第二支＋DS1 L形，僅3FL、肆層無</span></li>'+
     '<li><span class="sw" style="background:#5d7a45"></span>地形面＋2m等高線<span class="n">'+(frameLiftOn?'地形GL+120、B前方GL+100/AA GL+130順接':'GL±0')+'，「地形」開關</span></li>'+
-    '<li><span class="sw" style="background:#ffd23f"></span>GL±0點位（紅檜往B棟約6.2m）<span class="n">GL±0（EL1658.3），紅圈十字＋標桿</span></li>'+
-    '<li><span class="sw" style="background:#ffd23f"></span>B6前方GL+58／舊木屋區GL+40<span class="n">地面路B4轉角GL+100往西降至GL+58/+40</span></li>'+
+    '<li><span class="sw" style="background:#e0113a"></span>地標高程標籤（紅底黃字）：GL±0基準／B6前方GL+58／舊木屋區GL+40<span class="n">帶標桿地標，地面路B4轉角GL+100往西降至GL+58/+40</span></li>'+
     '<li><span class="sw" style="background:#34383d"></span>溪山路<span class="n">'+(frameLiftOn?'坡道B5前方GL+130起坡約10.1%至車道面GL+480；地面AA GL+130/B4轉角GL+100':'原設計坡道1/7')+'，「車道」開關</span></li>'+
     '<li><span class="sw" style="background:#3f4650"></span>弧形車道牆（外弧一座・接H1・2FL環繞紅檜）<span class="n">西端接H1直牆・沿車道邊繞紅檜南側（距樹幹約1.9m）・東端至A棟2FL版西緣（法停1北側約3.9m）封口・牆頂GL+4.40露出2FL版面1.20m判讀・深灰・「車道」開關；內圈小弧牆已刪</span></li>'+
     '<li><span class="sw" style="background:#ffd23f"></span>A棟1F入口平台<span class="n">'+(frameLiftOn?'AA周遭地形EL1659.60順升至A1FL GL+150 EL1659.80':'夷平至GL±0（EL1658.3）')+'</span></li>'+
@@ -6884,6 +6924,33 @@ function buildSteelFrame(baseFloor,merge,plan,px,pz){
         hBeam(midX,z0,midX,z1,topY,0.30,0.15,0.009,matSmall,false);}
       var deck=deckGroup((x1-x0)+0.7,(z1-z0)+0.7,matDeck,matDeck);
       deck.position.set((x0+x1)/2,dy-0.15,(z0+z1)/2);deck.userData.ff=curFF;g.add(deck);
+      if(!isB&&vi===1&&di===0){ /* A1棟參層東/南延伸（S1.03參層紅圈，2027-01-02 Yi「沒有就再補上」：
+         查核原模型只有A1主量體矩形DS1版，紅圈延伸未畫，補上；肆層平面無此延伸，僅3FL版(di=0)。
+         東延X5軸外約110cm判讀、南延Y1軸外約100cm判讀（圖面比例量測，非放樣）；
+         H500：Y2/Y1列東延各約1.10m＋X5線南延約1.00m（剛接）；H300：東緣＋南跨第二支各約4.20m（Y2列至南緣，鉸接）；
+         DS1版L形東帶1.10x4.20＋南帶西段約2.84x1.00，延伸面積約7.5m2（混凝土分頁3FL列另計） */
+        hBeam(px(510),pz(460),px(526),pz(460),topY,0.50,0.20,0.016,matBeam,true);
+        hBeam(px(510),pz(540),px(526),pz(540),topY,0.50,0.20,0.016,matBeam,true);
+        hBeam(px(510),pz(540),px(510),pz(565),topY,0.50,0.20,0.016,matBeam,true);
+        hBeam(px(526),pz(460),px(526),pz(565),topY,0.30,0.15,0.009,matSmall,false);
+        hBeam(px(480),pz(460),px(480),pz(565),topY,0.30,0.15,0.009,matSmall,false);
+        var extE=deckGroup(px(526)-px(510),pz(565)-pz(460),matDeck,matDeck);
+        extE.position.set((px(510)+px(526))/2,dy-0.15,(pz(460)+pz(565))/2);
+        extE.userData.ff=curFF;
+        extE.traverse(function(o){o.userData.ff=curFF;tagPart(o,'a1ext','A1參層東/南延伸');});
+        g.add(extE);
+        var extS=deckGroup(px(526)-px(471),pz(565)-pz(540),matDeck,matDeck);
+        extS.position.set((px(471)+px(526))/2,dy-0.15,(pz(540)+pz(565))/2);
+        extS.userData.ff=curFF;
+        extS.traverse(function(o){o.userData.ff=curFF;tagPart(o,'a1ext','A1參層東/南延伸');});
+        g.add(extS);
+        suppressTextSprites=false;
+        var extLab=textSprite('A1參層東/南延伸 H500/H300+DS1','#5eead4',1.05);
+        extLab.userData.keepLabel=true;extLab.userData.cat='steel';extLab.userData.ff=curFF;
+        tagPart(extLab,'a1ext','A1參層東/南延伸');
+        extLab.position.set(px(548),dy+0.55,pz(512));g.add(extLab);
+        suppressTextSprites=true;
+      }
       if(di===0){
         var ld=textSprite(vol.name+' DS1版＋大樑H500/小樑H300（樓高320）','#cbd5e1',0.5);
         ld.position.set((x0+x1)/2,dy+0.35,z1+0.55);g.add(ld);}
@@ -8744,7 +8811,7 @@ function buildGLPoint(x,y,z,label,partId,surfOff){ /* surfOff：地面標記抬�
   var ball=add(new THREE.Mesh(new THREE.SphereGeometry(0.30,24,18),matYel));
   ball.position.y=4.45;
   suppressTextSprites=false;
-  var lab=textSprite(label,'#ffd23f',2.0);
+  var lab=textSprite(label,'#ffe600',2.0,{bg:'#e0113a',fg:'#ffe600',lw:7}); /* 有地標（標桿）的高程標籤：紅底黃字黃框，與一般黑底高程標籤區分、更顯眼（2027-01-02 Yi） */
   lab.userData.keepLabel=true;lab.userData.glPoint=true;tagPart(lab,partId);
   lab.position.set(0,5.6,0);g.add(lab);
   suppressTextSprites=true;
@@ -11369,9 +11436,12 @@ function concreteData(){
   var ds1A=(11.57+7.52)*11.30; /* A1+A2兩量體平面判讀面積 */
   [['A3','ST-A2-34','3'],['A4','ST-A2-4M','4']].forEach(function(cfg){
     var fl=cfg[0],g=grp('A棟 '+cfg[2]+'FL・'+cfg[2]+'F（結構體）');
+    var extA=fl==='A3'?7.5:0; /* A1參層東/南延伸DS1 L形約7.5m2（S1.03參層紅圈補上，僅3FL；肆層無延伸不加） */
     row(g,cfg[2]+'FL DS1 鋼承版 RC（DECK+RC 總厚15cm）',
-      '版面積判讀 '+fmFmt(ds1A)+'m²（A2棟11.57＋A1棟7.52）× 深11.30m，平均混凝土厚約0.12m（總厚15、波高6判讀）',
-      4000,ds1A*0.12);
+      '版面積判讀 '+fmFmt(ds1A)+'m²（A2棟11.57＋A1棟7.52）× 深11.30m'+
+      (extA?'＋A1參層東/南延伸DS1約7.5m²（東延約110/南延約100判讀，僅3FL）':'')+
+      '，平均混凝土厚約0.12m（總厚15、波高6判讀）',
+      4000,(ds1A+extA)*0.12);
     Object.keys(WALLSPEC).filter(function(k){return WALLSPEC[k].floor===fl;})
       .forEach(function(type){
         wallRow(g,type,fmWallLen(fl,type),WALLSPEC[type].h/100-0.15,1,1);});
