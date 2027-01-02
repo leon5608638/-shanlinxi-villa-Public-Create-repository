@@ -105,6 +105,27 @@
     table.tk.slopeTable th,table.tk.slopeTable td{padding:4px 2px}
     table.tk.slopeTable td.slopeGrade{font-size:12.5px;white-space:normal}
   }
+  /* 全區高程檢討：各層平面圖（白底圖面，可下載PDF/PNG） */
+  #elevView{display:none;flex:1;overflow:auto;padding:14px;background:var(--panel);
+    padding-bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #elevView h1{margin:0 0 4px;font-size:19px}
+  #elevView .sub{color:var(--muted);font-size:12.5px;margin:0 0 12px;line-height:1.6}
+  #elevView h2{font-size:16px;margin:20px 0 8px}
+  .elevSheet{background:#fff;border-radius:8px;padding:8px;margin:0 0 8px;
+    box-shadow:0 4px 24px rgba(0,0,0,.45)}
+  .elevSheet svg{display:block;width:100%;height:auto}
+  .elevDl{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+  .elevDl button{min-height:42px;font-weight:700}
+  #elevPdfAllBtn{background:#4a2f10;border-color:#f5a623;color:#ffe1a8;font-weight:800}
+  #elevCards .v{white-space:normal}
+  table.tk.elevTable{table-layout:fixed}
+  table.tk.elevTable td,table.tk.elevTable th{white-space:normal;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+  table.tk.elevTable td.num{text-align:right;font-weight:700}
+  table.tk.elevTable tr.warnRow td{background:#3a2410;color:#ffe1a8}
+  @media (max-width:640px){
+    table.tk.elevTable{font-size:11px}
+    table.tk.elevTable th,table.tk.elevTable td{padding:4px 2px}
+  }
   .fmRule{border:1px solid var(--accent);background:#123a4d;border-radius:10px;
     padding:10px 13px;font-size:13.5px;line-height:1.65;margin-bottom:12px}
   .fmRule b{color:#bdefff}
@@ -288,7 +309,7 @@
   .shopSheet svg{width:100%;height:auto;display:block}
   .shopFoot{color:#555;font-size:12px;margin-top:10px;line-height:1.6}
   @media print{
-    #tabs,#picker,#controls,#frameControls,#panel,#view,#frameView,#takeoffView,#dwView,#formView,#concView,#slopeView,.shopBar{display:none!important}
+    #tabs,#picker,#controls,#frameControls,#panel,#view,#frameView,#takeoffView,#dwView,#formView,#concView,#slopeView,#elevView,.shopBar{display:none!important}
     body,#shopView{background:#fff!important;padding:0;overflow:visible}
     .shopSheet{box-shadow:none;border-radius:0;max-width:none;margin:0;page-break-after:always}
   }
@@ -389,6 +410,7 @@
       <button id="tabRail" role="tab" aria-selected="false" class="cat-pile">鋼軌樁</button>
       <button id="tabRetain" role="tab" aria-selected="false" class="cat-pile">擋土牆</button>
       <button id="tabSlope" role="tab" aria-selected="false" class="cat-neutral">車道斜率檢討</button>
+      <button id="tabElev" role="tab" aria-selected="false" class="cat-neutral">全區高程檢討</button>
       <button id="tabDw" role="tab" aria-selected="false" class="cat-neutral">門窗表</button>
       <button id="tabForm" role="tab" aria-selected="false" class="cat-doc">模板</button>
       <button id="tabRebar" role="tab" aria-selected="false" class="cat-doc">鋼筋</button>
@@ -615,6 +637,31 @@
       <h2><span class="bb">BB段（黃）</span>縱斷面與坡度</h2>
       <div id="slopeBB"></div>
       <div class="note" id="slopeVerdict" style="margin-top:16px"></div>
+    </div>
+    <div id="elevView">
+      <h1>全區高程檢討（各層平面圖）</h1>
+      <p class="sub">基準 GL±0＝EL1658.30。平面含 A棟、B1~B6 與外面車道（AA地面路／BB坡道）高程；
+        地標高程紅底黃字、棟別樓版高程藍底白字。平面位置依模型座標判讀示意，非放樣座標；
+        推算高程已註明，施工前請以原圖說與現場複核為準。</p>
+      <div class="tkBar" role="group" aria-label="高程方案與樓層切換">
+        <span style="font-size:12.5px;color:var(--muted)">高程方案（與結構3D模型同步）</span>
+        <button id="elevLiftOffBtn" aria-pressed="false">原設計</button>
+        <button id="elevLiftOnBtn" class="on" aria-pressed="true">抬高後（A+1.5／B+1.2／地形+1.2）</button>
+      </div>
+      <div class="tkBar" role="group" aria-label="樓層平面圖切換">
+        <span style="font-size:12.5px;color:var(--muted)">樓層</span>
+        <button data-elevfloor="1F" aria-pressed="false">1F</button>
+        <button data-elevfloor="2F" aria-pressed="false">2F</button>
+        <button data-elevfloor="3F" aria-pressed="false">3F</button>
+        <button data-elevfloor="4F" aria-pressed="false">4F・屋頂</button>
+        <button data-elevfloor="all" class="on" aria-pressed="true">全部樓層</button>
+        <button id="elevPdfAllBtn">下載 PDF（全部樓層）</button>
+      </div>
+      <div id="elevCards" class="fmCards"></div>
+      <div id="elevSheets"></div>
+      <h2>全區高程總表（原設計／抬高後對照）</h2>
+      <div id="elevTable"></div>
+      <div class="note" id="elevVerdict" style="margin-top:16px"></div>
     </div>
     <div id="rebarBar" style="display:none;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line)">
       <span style="font-weight:800">鋼筋</span>
@@ -12020,6 +12067,419 @@ function renderSlope(){
 document.getElementById('slopeLiftOffBtn').addEventListener('click',function(){setFrameLift(false);});
 document.getElementById('slopeLiftOnBtn').addEventListener('click',function(){setFrameLift(true);});
 
+/* ===== 全區高程檢討（2027-01-02 Yi指定新增分頁）=====
+   各層平面圖（尤其1F/2F）：A棟＋B1~B6＋外面車道高程，
+   可下載PDF（全部樓層或單層）或照片PNG（單層）。
+   高程基準 GL±0=EL1658.30；原設計／抬高後與結構3D同步。
+   A棟：1FL原GL+10→抬高GL+150；2FL室內原GL+360→GL+510、
+     車道面原GL+330→GL+480（室內高車道面30cm）；
+     3FL/4FL依樓高320/320推算、MFL再+300、屋脊=2FL+1225
+     （建築高度，立面圖）推算。
+   B棟：1FL圖面版EL1658.55→抬高EL1659.75（GL+145），惟3D模型
+     道路前提用GL+120（EL1659.50），差25cm待Yi確認（先不改）；
+     2FL/3FL依樓高320推算，屋簷3FL+320、屋脊3FL+475判讀。
+   車道：AA/BB高程同「車道斜率檢討」分頁（SLOPE_SEGS）。 */
+var elevFloor='all';
+var ELEV_FLOORS=[['1F','1F 平面圖'],['2F','2F 平面圖'],
+  ['3F','3F 平面圖'],['4F','4F・屋頂平面圖']];
+function elevGL(cm){return 'GL'+(cm>=0?'+':'−')+Math.abs(cm);}
+function elevEL(cm){return 'EL'+(1658.30+cm/100).toFixed(2);}
+function elevBoth(cm){return elevGL(cm)+'／'+elevEL(cm);}
+/* 各部位高程（cm，GL基準）：[原設計,抬高後] */
+var ELEV_CM={
+  a1:[10,150],a2:[360,510],drive:[330,480],a3:[680,830],
+  a4:[1000,1150],mfl:[1300,1450],aRidge:[1585,1735],
+  b1:[25,120],b1Draw:[25,145],b2:[345,440],b3:[665,760],
+  bEave:[985,1080],bRidge:[1140,1235]};
+function elevCm(key,lift){return ELEV_CM[key][lift?1:0];}
+function elevPlanSvg(floor,lift){
+  /* 平面座標同車道斜率檢討：模型x（東）→右、z（南）→下，8px/m */
+  var X0=-98,Z0=-30,SC=8,W=1224,H=806,TOP=86;
+  function px(x){return (x-X0)*SC;}
+  function pz(z){return TOP+(z-Z0)*SC;}
+  function pts(arr){return arr.map(function(p){
+    return px(p[0]).toFixed(1)+','+pz(p[1]).toFixed(1);}).join(' ');}
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+  var MAIN=[[43.2,4.0],[38,4.8],[34,7.0],[30,10],[26,12.8],[22,15.6],
+    [18.49,18.91],[17.31,19.79],[15.96,20.38],[14.52,20.65],[13.05,20.60],
+    [11.63,20.21],[10.33,19.52],[6.25,16.69],[1.93,13.7],[-2.41,10.7],
+    [-6.75,7.7],[-9.38,5.88],[-9.94,5.36],[-10.35,4.73],[-10.58,4.0],
+    [-10.61,3.25],[-10.45,2.51],[-10.10,1.84],[-9.58,1.28],[-8.95,0.87],
+    [-8.22,0.64],[-7.72,0.62],[-5.5,0.87],[-2.0,0.82],[1.5,0.55],
+    [5.5,0.35],[10,0.0],[14.5,-0.35],[19,-0.65],[21.9,-0.6],[23.4,-0.2],
+    [24.5,0.9],[24.9,2.4],[24.9,5.0],[24.9,7.0]];
+  var WEST=[[-9.94,5.36],[-12.5,4.4],[-16,3.7],[-20,3.2],[-26,3.7],
+    [-32,4.4],[-36.5,5.0],[-38,5.2],[-44,6.1],[-50,7.1],[-56,8.2]];
+  var EAST=[[47,-20],[45,-10],[43.5,-2],[43,5],[47.5,14],[51,24],[54.5,35],[57,46]];
+  var AA=MAIN.slice(18),BB=WEST.slice(0,7).reverse().concat(MAIN.slice(12,18).reverse());
+  var title={ '1F':'1F 平面圖','2F':'2F 平面圖','3F':'3F 平面圖',
+    '4F':'4F・屋頂平面圖'}[floor];
+  var scheme=lift?'抬高後（A+1.5／B+1.2／地形+1.2）':'原設計（未抬高）';
+  var h='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" '+
+    'width="'+W+'" height="'+H+'" font-family="PingFang TC,Microsoft JhengHei,Noto Sans TC,sans-serif" '+
+    'role="img" aria-label="全區高程檢討 '+title+'（'+scheme+'）：A棟、B1至B6與外面車道高程">';
+  h+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#ffffff"/>';
+  /* 圖面標題列（下載圖檔自帶標題/方案/基準） */
+  h+='<text x="28" y="40" fill="#14181d" font-size="30" font-weight="800">'+
+     '杉林溪 Villa 全區高程檢討 — '+title+'</text>'+
+     '<text x="'+(W-28)+'" y="40" text-anchor="end" fill="#b45309" font-size="22" font-weight="800">'+
+     scheme+'</text>'+
+     '<text x="28" y="70" fill="#555555" font-size="17">'+
+     '基準 GL±0＝EL1658.30（GL單位cm）・地標高程紅底黃字・樓版高程藍底白字・平面位置判讀示意，非放樣座標</text>'+
+     '<line x1="0" y1="'+TOP+'" x2="'+W+'" y2="'+TOP+'" stroke="#14181d" stroke-width="2.5"/>';
+  /* 地形底圖＋格網 */
+  h+='<rect x="0" y="'+TOP+'" width="'+W+'" height="600" fill="#e9f0dc"/>';
+  for(var gx=-90;gx<=50;gx+=10)
+    h+='<line x1="'+px(gx)+'" y1="'+TOP+'" x2="'+px(gx)+'" y2="'+(TOP+600)+'" stroke="#cfdcb8" stroke-width="1"/>';
+  for(var gz=-20;gz<=40;gz+=10)
+    h+='<line x1="0" y1="'+pz(gz)+'" x2="'+W+'" y2="'+pz(gz)+'" stroke="#cfdcb8" stroke-width="1"/>';
+  /* 舊木屋1~4（A2.02既有建築物） */
+  var cabins=[
+   {n:'舊木屋1',cx:-48.4,cz:1.7,w:8.4,d:14.0},
+   {n:'舊木屋2',cx:-60.0,cz:3.9,w:8.4,d:14.0},
+   {n:'舊木屋3',cx:-72.2,cz:5.6,w:8.4,d:14.0},
+   {n:'舊木屋4',cx:-85.5,cz:8.5,w:13.3,d:9.0}];
+  cabins.forEach(function(c){
+    h+='<g transform="translate('+px(c.cx)+' '+pz(c.cz)+') rotate(-8)">'+
+      '<rect x="'+(-c.w*SC/2)+'" y="'+(-c.d*SC/2)+'" width="'+(c.w*SC)+
+      '" height="'+(c.d*SC)+'" fill="#c9a876" stroke="#8a6844" stroke-width="2.5"/>'+
+      '<text x="0" y="6" text-anchor="middle" fill="#4a3418" font-size="19" font-weight="800">'+
+      c.n+'</text></g>';});
+  h+='<text x="'+px(-85)+'" y="'+pz(-7.5)+'" fill="#8a6844" font-size="18" font-weight="700">'+
+     '西側舊木屋區（既有）'+(lift?' GL+40／EL1658.70':'')+'</text>';
+  /* 道路底圖（瀝青帶寬4.2m） */
+  function road(arr,dash){
+    return '<polyline points="'+pts(arr)+'" fill="none" stroke="#3a3f45" '+
+      'stroke-width="'+(4.2*SC)+'" stroke-linecap="round" stroke-linejoin="round"'+
+      (dash?' stroke-dasharray="14 10" opacity="0.7"':'')+'/>';}
+  h+=road(EAST)+road(MAIN)+road(WEST)+
+     road([[-56,8.2],[-66,10.2],[-78,12.0],[-90,13.6]],true);
+  h+='<text x="'+px(42)+'" y="'+pz(-14)+'" fill="#3a3f45" font-size="18" font-weight="700" '+
+     'transform="rotate(68 '+px(42)+' '+pz(-14)+')">溪山路 GL+270～+760</text>';
+  /* 停車格 */
+  h+='<rect x="'+px(1.25)+'" y="'+pz(3.0)+'" width="'+(20*SC)+'" height="'+(5.5*SC)+
+    '" fill="#b8b4a8" stroke="#ffffff" stroke-width="1.5"/>';
+  for(var pi=0;pi<=8;pi++)
+    h+='<line x1="'+px(1.25+pi*2.5)+'" y1="'+pz(3.0)+'" x2="'+px(1.25+pi*2.5)+
+      '" y2="'+pz(8.5)+'" stroke="#ffffff" stroke-width="1.2"/>';
+  h+='<text x="'+px(11.25)+'" y="'+pz(6.3)+'" text-anchor="middle" fill="#333333" '+
+    'font-size="16" font-weight="700">停車格'+(lift?' EL1659.60':'')+'</text>';
+  /* 紅檜保留樹（不抬高） */
+  h+='<circle cx="'+px(10.95)+'" cy="'+pz(14.94)+'" r="17" fill="#3f7d44" stroke="#1e4d24" stroke-width="2"/>'+
+    '<text x="'+px(10.95)+'" y="'+pz(12.0)+'" text-anchor="middle" fill="#1e4d24" font-size="16" font-weight="800">紅檜保留樹</text>';
+  /* AA紅／BB黃中心線：1F/2F實線，3F以上為下方參考虛線 */
+  var upper=(floor==='3F'||floor==='4F');
+  h+='<polyline points="'+pts(BB)+'" fill="none" stroke="#d9a400" stroke-width="6" '+
+     'stroke-linecap="round" stroke-linejoin="round"'+(upper?' stroke-dasharray="12 9" opacity="0.75"':'')+'/>';
+  h+='<polyline points="'+pts(AA)+'" fill="none" stroke="#d92c20" stroke-width="6" '+
+     'stroke-linecap="round" stroke-linejoin="round"'+(upper?' stroke-dasharray="12 9" opacity="0.75"':'')+'/>';
+  function arrow(x,z,ang,color){
+    return '<g transform="translate('+px(x)+' '+pz(z)+') rotate('+ang+')">'+
+      '<path d="M14 0 L-8 -9 L-3 0 L-8 9 Z" fill="'+color+'"/></g>';}
+  if(!upper)h+=arrow(10,0.1,-2,'#d92c20')+arrow(-22,3.45,-3,'#d9a400')+arrow(2.6,14.2,35,'#d9a400');
+  /* 空橋（2F層，A棟北側至B1露台方向，判讀示意） */
+  if(floor==='2F'||floor==='3F')
+    h+='<line x1="'+px(24)+'" y1="'+pz(9)+'" x2="'+px(24.9)+'" y2="'+pz(-8)+
+       '" stroke="#0e7c86" stroke-width="13" stroke-linecap="round" opacity="0.85"/>'+
+       '<text x="'+px(27.5)+'" y="'+pz(0.5)+'" fill="#0e5a61" font-size="17" font-weight="800">空橋（2FL層）</text>';
+  /* B1~B6 量體：依樓層標樓版高程；4F圖顯示B棟屋頂 */
+  var bKey=floor==='1F'?'b1':(floor==='2F'?'b2':'b3');
+  for(var i=0;i<6;i++){
+    var lx=31-i*12.4,bx=lx*Math.cos(0.14)+1.5*Math.sin(0.14)-6,
+        bz=-2.5-lx*Math.sin(0.14)+1.5*Math.cos(0.14)-9;
+    var roofB=(floor==='4F');
+    h+='<g transform="translate('+px(bx)+' '+pz(bz)+') rotate(-8)">'+
+      '<rect x="'+(-4.15*SC)+'" y="'+(-5.9*SC)+'" width="'+(8.3*SC)+
+      '" height="'+(11.8*SC)+'" fill="'+(roofB?'#a89a86':'#dff0e4')+
+      '" stroke="#1c6b4a" stroke-width="2.5"/>';
+    if(roofB)
+      h+='<line x1="0" y1="'+(-5.9*SC)+'" x2="0" y2="'+(5.9*SC)+'" stroke="#6b5a3e" stroke-width="4"/>';
+    else{
+      h+='<line x1="0" y1="'+(-5.9*SC)+'" x2="0" y2="'+(5.9*SC)+'" stroke="#9fc4ae" stroke-width="2.5"/>';
+      if(floor==='2F') /* 南側露台（空中通道）平台帶 */
+        h+='<rect x="'+(-4.15*SC)+'" y="'+(4.0*SC)+'" width="'+(8.3*SC)+
+           '" height="'+(1.9*SC)+'" fill="#bfe3cf" stroke="#1c6b4a" stroke-width="1.5"/>';
+      if(floor==='2F'||floor==='3F') /* 北側（R6側）陽台帶 */
+        h+='<rect x="'+(-4.15*SC)+'" y="'+(-5.9*SC)+'" width="'+(8.3*SC)+
+           '" height="'+(1.9*SC)+'" fill="#cfe8d8" stroke="#1c6b4a" stroke-width="1.5"/>';
+    }
+    h+='</g>'+
+      '<text x="'+px(bx)+'" y="'+(pz(bz)-2)+'" text-anchor="middle" fill="#123524" '+
+      'font-size="21" font-weight="800">B'+(i+1)+'</text>'+
+      '<text x="'+px(bx)+'" y="'+(pz(bz)+20)+'" text-anchor="middle" fill="#1c6b4a" '+
+      'font-size="15.5" font-weight="700">'+
+      (roofB?('屋脊'+elevGL(elevCm('bRidge',lift))+'推算')
+            :(floor+'FL '+elevGL(elevCm(bKey,lift))))+'</text>';}
+  /* A棟量體（A1/A2兩量體示意） */
+  var aKey=floor==='1F'?'a1':(floor==='2F'?'a2':(floor==='3F'?'a3':'a4'));
+  h+='<g transform="translate('+px(28)+' '+pz(23)+') rotate(40)">'+
+    '<rect x="'+(-11*SC)+'" y="'+(-8*SC)+'" width="'+(22*SC)+'" height="'+(16*SC)+
+    '" fill="#dceef7" stroke="#14607f" stroke-width="3"/>'+
+    '<line x1="0" y1="'+(-8*SC)+'" x2="0" y2="'+(8*SC)+'" stroke="#7fb6c9" stroke-width="2.5"/></g>'+
+    '<text x="'+px(22.5)+'" y="'+pz(18.5)+'" text-anchor="middle" fill="#0d3d52" font-size="21" font-weight="800">A2棟</text>'+
+    '<text x="'+px(34.5)+'" y="'+pz(27.5)+'" text-anchor="middle" fill="#0d3d52" font-size="21" font-weight="800">A1棟</text>'+
+    '<text x="'+px(28.5)+'" y="'+(pz(23)+54)+'" text-anchor="middle" fill="#14607f" font-size="16.5" font-weight="800" '+
+    'paint-order="stroke" stroke="#dceef7" stroke-width="4">'+
+    floor+'FL '+elevBoth(elevCm(aKey,lift))+(floor==='2F'?'（室內）':'')+'</text>';
+  if(floor==='3F') /* A1鋼梯上端平台接D20（東側，判讀示意） */
+    h+='<rect x="'+px(38.5)+'" y="'+pz(17)+'" width="'+(1.4*SC)+'" height="'+(7*SC)+
+       '" fill="#bcd9ea" stroke="#14607f" stroke-width="2"/>'+
+       '<text x="'+px(40.5)+'" y="'+pz(20.5)+'" fill="#0d3d52" font-size="16" font-weight="700">鋼梯平台接D20</text>';
+  /* 高程標籤 pill：landmark=紅底黃字（地標）、fl=藍底白字（樓版）、road=黃底黑字（車道） */
+  function pill(x,z,txt,kind,dy,dx){
+    var w=20;for(var ci=0;ci<txt.length;ci++)w+=txt.charCodeAt(ci)>255?17:9.5;
+    var cx=px(x)+(dx||0),cy=pz(z)+(dy||0);
+    var rx=cx-w/2;
+    var fill=kind==='landmark'?'#c81e1e':(kind==='fl'?'#14607f':'#ffd23f');
+    var col=kind==='landmark'?'#ffe600':(kind==='fl'?'#ffffff':'#14181d');
+    return '<circle cx="'+px(x)+'" cy="'+pz(z)+'" r="6" fill="#ffffff" stroke="#14181d" stroke-width="2.5"/>'+
+      '<rect x="'+rx.toFixed(1)+'" y="'+(cy-15)+'" width="'+w.toFixed(1)+'" height="30" rx="8" '+
+      'fill="'+fill+'" stroke="#14181d" stroke-width="1.5"/>'+
+      '<text x="'+(rx+w/2).toFixed(1)+'" y="'+(cy+6)+'" text-anchor="middle" fill="'+col+
+      '" font-size="16.5" font-weight="800">'+esc(txt)+'</text>';}
+  var marks=[];
+  if(floor==='1F'){
+    marks=[
+     [-36.5,5.0,lift?'B6前方 GL+58／EL1658.88':'B6前方 EL1658.49','landmark',-58],
+     [-54,12,lift?'舊木屋區 GL+40':'舊木屋區','landmark',42],
+     [-24,3.7,lift?'B棟前方路面 GL+100':'B棟前方路面','landmark',-68,-95],
+     [-9.94,5.36,lift?'B4轉角 GL+100':'迴轉 EL1658.44','landmark',-36,50],
+     [8,0,lift?'AA路面 GL+130／EL1659.60':'AA路面 GL±0','road',-34,-70],
+     [-20,3.2,lift?'B5前方地面 GL+130':'B5前方','road',44],
+     [24.9,7.0,'A棟1FL入口 '+elevGL(elevCm('a1',lift)),'fl',-34],
+     [-11.9,-9.2,'B棟1FL '+elevGL(elevCm('b1',lift))+(lift?'（圖面版GL+145待確認）':''),'fl',-74,-30],
+     [10.95,14.94,'紅檜樹基 EL1661.04～1661.17（不抬高）','landmark',50,-130],
+     [11,11.8,lift?'地形抬高 GL+120／EL1659.50':'地形 GL±0／EL1658.30','road',30,-100]];
+  }else if(floor==='2F'){
+    marks=[
+     [10.33,19.52,'車道面 '+elevBoth(elevCm('drive',lift)),'road',92,40],
+     [20,13,'A棟2FL室內 '+elevGL(elevCm('a2',lift))+'（高車道面30cm）','fl',-40,-60],
+     [-11.9,-9.2,'B棟2FL '+elevGL(elevCm('b2',lift))+'推算（露台平台同層）','fl',-74,-30],
+     [-20,3.2,lift?'B5前方起坡 GL+130':'西入口 EL1658.50','landmark',44,-80],
+     [-6.75,7.7,lift?'原西入口 坡道面約GL+265／地面GL+130':'坡道 Slope 1/7','road',48],
+     [-36.5,5.0,lift?'B6前方 GL+58':'B6前方 EL1658.49','landmark',-58],
+     [8,0,lift?'AA地面路 GL+130（下方）':'AA地面路 GL±0','road',-34,-70],
+     [-9.94,5.36,lift?'B4轉角地面 GL+100':'迴轉 EL1658.44','landmark',-36,60],
+     [2.6,14.2,lift?'BB坡道約10.1%（34.6m爬升3.50m）':'BB坡道14.22%（1/7）','road',62,-70]];
+  }else if(floor==='3F'){
+    marks=[
+     [20,13,'A棟3FL '+elevBoth(elevCm('a3',lift))+'推算','fl',-36],
+     [-11.9,-9.2,'B棟3FL '+elevGL(elevCm('b3',lift))+'推算（北側陽台同層）','fl',-74,-30],
+     [10.33,19.52,'下方車道面 '+elevGL(elevCm('drive',lift))+'（參考）','road',48],
+     [8,0,lift?'下方AA地面路 GL+130':'下方AA地面路 GL±0','road',-32],
+     [-36.5,5.0,lift?'B6前方 GL+58（地面）':'B6前方 EL1658.49','landmark',-30]];
+  }else{
+    marks=[
+     [20,13,'A棟4FL '+elevBoth(elevCm('a4',lift))+'推算','fl',-36],
+     [33,28,'A棟MFL '+elevGL(elevCm('mfl',lift))+'／屋脊 '+elevGL(elevCm('aRidge',lift))+'推算','fl',40],
+     [-11.9,-9.2,'B棟屋簷 '+elevGL(elevCm('bEave',lift))+'／屋脊 '+elevGL(elevCm('bRidge',lift))+'推算','fl',-74,-30],
+     [10.33,19.52,'下方車道面 '+elevGL(elevCm('drive',lift))+'（參考）','road',48],
+     [-36.5,5.0,lift?'B6前方 GL+58（地面）':'B6前方 EL1658.49','landmark',-30]];
+  }
+  marks.forEach(function(m){h+=pill(m[0],m[1],m[2],m[3],m[4],m[5]);});
+  /* 指北針＋比例尺 */
+  h+='<g transform="translate('+(W-52)+' '+(TOP+52)+')"><circle r="30" fill="#ffffff" stroke="#54677f"/>'+
+     '<path d="M0 -22 L7 8 L0 2 L-7 8 Z" fill="#14181d"/>'+
+     '<text y="-38" text-anchor="middle" fill="#14181d" font-size="18" font-weight="800">N</text></g>';
+  h+='<g transform="translate(28 '+(TOP+566)+')"><rect width="'+(20*SC)+'" height="9" fill="#14181d"/>'+
+     '<rect x="'+(10*SC)+'" width="'+(10*SC)+'" height="9" fill="#ffffff" stroke="#14181d"/>'+
+     '<text y="-8" fill="#14181d" font-size="16">0</text>'+
+     '<text x="'+(10*SC)+'" y="-8" text-anchor="middle" fill="#14181d" font-size="16">10m</text>'+
+     '<text x="'+(20*SC)+'" y="-8" text-anchor="middle" fill="#14181d" font-size="16">20m</text></g>';
+  /* 圖面下方重點高程帶（下載圖檔自帶說明） */
+  var by=TOP+600;
+  h+='<line x1="0" y1="'+by+'" x2="'+W+'" y2="'+by+'" stroke="#14181d" stroke-width="2.5"/>';
+  var notes={
+   '1F':lift?['A棟1FL GL+150／EL1659.80；B棟1FL模型GL+120／EL1659.50，圖面版EL1659.75（GL+145）差25cm待確認。',
+              '路面低於1FL防積水：B前方／B4轉角GL+100（低B棟1FL 20cm）、AA路面GL+130（低A棟1FL 20cm），地形GL+120順接。',
+              '西側固定點：B6前方GL+58、舊木屋區GL+40；紅檜樹基EL1661.04～1661.17不抬高。']
+            :['A棟1FL GL+10／EL1658.40；B棟1FL版EL1658.55（GL+25）。',
+              'AA地面路約GL±0平坡進A棟1F入口；西入口EL1658.50、迴轉EL1658.44、B6前方EL1658.49。',
+              '紅檜樹基EL1661.04～1661.17；切換「抬高後」看A+1.5／B+1.2方案。'],
+   '2F':lift?['A棟2FL室內GL+510／EL1663.40，車道面GL+480／EL1663.10，室內高車道面30cm。',
+              'BB坡道B5前方GL+130起坡，全長約34.6m爬升3.50m至車道面，坡度約10.1%，架高跨B4轉角地面GL+100。',
+              'B棟2FL GL+440推算（依模型1FL GL+120＋樓高320；圖面版推算GL+465），露台平台／空橋同2FL層。']
+            :['A棟2FL室內GL+360／EL1661.90，車道面GL+330／EL1661.60，連結點EL1661.50（1FL+310）。',
+              'BB坡道西入口EL1658.50爬升至連結點，Slope 1/7（14.22%）。',
+              'B棟2FL GL+345推算（1FL版EL1658.55＋樓高320），露台平台／空橋同2FL層。'],
+   '3F':['A棟3FL '+elevBoth(elevCm('a3',lift))+'（2FL＋樓高320推算）；A1鋼梯上端平台接D20門同3FL層。',
+         'B棟3FL '+elevBoth(elevCm('b3',lift))+'推算，北側（R6側）陽台DS1版同層、玻璃欄板約120cm規格待補。',
+         '下方車道面'+elevGL(elevCm('drive',lift))+'、AA地面路為參考高程（虛線）。'],
+   '4F':['A棟4FL '+elevBoth(elevCm('a4',lift))+'、MFL '+elevBoth(elevCm('mfl',lift))+
+         '、屋脊 '+elevBoth(elevCm('aRidge',lift))+'（2FL＋建築高度1225推算）。',
+         'B棟僅至3F：屋簷 '+elevBoth(elevCm('bEave',lift))+'、屋脊 '+elevBoth(elevCm('bRidge',lift))+'判讀推算。',
+         '下方車道面'+elevGL(elevCm('drive',lift))+'為參考高程（虛線）。']}[floor];
+  notes.forEach(function(t,ni){
+    h+='<text x="28" y="'+(by+38+ni*32)+'" fill="#222222" font-size="18.5">'+
+       '・'+esc(t)+'</text>';});
+  h+='</svg>';
+  return h;
+}
+function elevTableHtml(){
+  var rows=[
+   ['A棟 1FL','a1','入口 GL+150（抬高後）'],
+   ['A棟 2FL（室內）','a2',''],
+   ['A棟前方車道面（2FL層）','drive','室內高車道面30cm；原連結點EL1661.50'],
+   ['A棟 3FL','a3','2FL＋樓高320推算'],
+   ['A棟 4FL','a4','3FL＋樓高320推算'],
+   ['A棟 MFL（夾層）','mfl','4FL＋300推算'],
+   ['A棟 屋脊','aRidge','2FL＋建築高度1225推算'],
+   ['B棟 1FL（3D模型／道路前提）','b1','抬高後模型用GL+120'],
+   ['B棟 1FL（圖面版）','b1Draw','結構圖版高程；與模型差25cm待確認','warn'],
+   ['B棟 2FL','b2','1FL＋樓高320推算（模型基準）'],
+   ['B棟 3FL','b3','2FL＋樓高320推算（模型基準）'],
+   ['B棟 屋簷／屋脊','bEave','屋脊抬高後'+elevBoth(elevCm('bRidge',true))+'判讀推算']];
+  var h='<div class="tkWrap"><table class="tk elevTable"><thead><tr>'+
+    '<th>部位</th><th>原設計</th><th>抬高後</th><th>備註</th></tr></thead><tbody>';
+  rows.forEach(function(r){
+    h+='<tr'+(r[3]==='warn'?' class="warnRow"':'')+'><td><b>'+r[0]+'</b></td>'+
+      '<td class="num">'+elevBoth(elevCm(r[1],false))+'</td>'+
+      '<td class="num">'+elevBoth(elevCm(r[1],true))+'</td>'+
+      '<td>'+r[2]+'</td></tr>';});
+  [['B6前方道路中心','EL1658.49','GL+58／EL1658.88','西側固定點'],
+   ['舊木屋區','—','GL+40／EL1658.70','西側固定點'],
+   ['B棟前方路面／B4轉角','EL1658.44（迴轉）','GL+100／EL1659.30','低B棟1FL 20cm防積水'],
+   ['AA路面','GL±0／EL1658.30','GL+130／EL1659.60','低A棟1FL 20cm防積水'],
+   ['B5前方起坡／西入口','EL1658.50（西入口）','GL+130／EL1659.60','坡道起點（抬高後）'],
+   ['原西入口位置坡道面','EL1658.50','約GL+265／EL1660.95','地面GL+130，坡道架高跨過'],
+   ['BB坡道坡度','14.22%（1/7）','約10.1%（34.6m爬升3.50m）','詳「車道斜率檢討」分頁'],
+   ['地形（B棟外整平區）','GL±0／EL1658.30','GL+120／EL1659.50','A棟範圍地形不動'],
+   ['紅檜保留樹樹基','EL1661.04～1661.17','同左（不抬高）','現況高程'],
+   ['溪山路（東側）','GL+270～+760','同左（現況）','北端至南端']].forEach(function(r){
+    h+='<tr><td><b>'+r[0]+'</b></td><td class="num">'+r[1]+'</td>'+
+      '<td class="num">'+r[2]+'</td><td>'+r[3]+'</td></tr>';});
+  h+='</tbody></table></div>';
+  return h;
+}
+function renderElev(){
+  var lift=frameLiftOn;
+  var off=document.getElementById('elevLiftOffBtn'),
+      on=document.getElementById('elevLiftOnBtn');
+  if(off&&on){
+    off.classList.toggle('on',!lift);off.setAttribute('aria-pressed',String(!lift));
+    on.classList.toggle('on',lift);on.setAttribute('aria-pressed',String(lift));}
+  document.querySelectorAll('[data-elevfloor]').forEach(function(b){
+    var sel=b.getAttribute('data-elevfloor')===elevFloor;
+    b.classList.toggle('on',sel);b.setAttribute('aria-pressed',String(sel));});
+  document.getElementById('elevCards').innerHTML=
+   '<div class="fmCard"><div class="t">A棟 1FL／2FL室內</div>'+
+     '<div class="v" style="font-size:18px">'+elevGL(elevCm('a1',lift))+'／'+
+     elevGL(elevCm('a2',lift))+'</div><div class="s">'+elevEL(elevCm('a1',lift))+
+     '／'+elevEL(elevCm('a2',lift))+'，車道面'+elevGL(elevCm('drive',lift))+'</div></div>'+
+   '<div class="fmCard"><div class="t">B棟 1FL／2FL（模型基準）</div>'+
+     '<div class="v" style="font-size:18px">'+elevGL(elevCm('b1',lift))+'／'+
+     elevGL(elevCm('b2',lift))+'</div><div class="s">'+
+     (lift?'圖面版1FL GL+145，差25cm待確認':'1FL版EL1658.55')+'</div></div>'+
+   '<div class="fmCard"><div class="t">外面車道（AA／BB）</div>'+
+     '<div class="v" style="font-size:18px">'+(lift?'AA GL+130・坡道10.1%':'AA GL±0・坡道1/7')+
+     '</div><div class="s">'+(lift?'B4轉角GL+100、B6前方GL+58':'西入口EL1658.50、連結點EL1661.50')+
+     '</div></div>'+
+   '<div class="fmCard"><div class="t">目前高程方案</div>'+
+     '<div class="v" style="font-size:18px">'+(lift?'抬高後':'原設計')+'</div>'+
+     '<div class="s">與結構3D模型／車道斜率檢討同步</div></div>';
+  var floors=elevFloor==='all'?ELEV_FLOORS.map(function(f){return f[0];}):[elevFloor];
+  document.getElementById('elevSheets').innerHTML=floors.map(function(fl){
+    var lab=ELEV_FLOORS.filter(function(f){return f[0]===fl;})[0][1];
+    return '<h2>'+lab+'（'+(lift?'抬高後':'原設計')+'）</h2>'+
+      '<figure class="elevSheet" id="elevSheet-'+fl+'">'+elevPlanSvg(fl,lift)+'</figure>'+
+      '<div class="elevDl">'+
+      '<button data-elev-png="'+fl+'">下載照片 PNG（'+fl+'）</button>'+
+      '<button data-elev-pdf="'+fl+'">下載 PDF（'+fl+'）</button></div>';
+  }).join('');
+  document.getElementById('elevTable').innerHTML=elevTableHtml();
+  document.getElementById('elevVerdict').innerHTML=
+    '<b>檢討重點：</b>①路面低於1FL防積水——B前方／B4轉角GL+100低B棟1FL（模型GL+120）20cm、'+
+    'AA路面GL+130低A棟1FL GL+150共20cm，地形GL+120順接無斷差，平段注意洩水坡／排水溝。'+
+    '②A棟2FL室內GL+510高車道面GL+480共30cm，車道連結點與室內門檻高差施工前複核。'+
+    '③BB坡道抬高後B5前方GL+130起坡約10.1%，架高跨B4轉角，延伸段結構形式／淨高待確認。'+
+    '④<b>B棟1FL待確認：圖面版EL1659.75（GL+145）與3D模型／道路前提GL+120（EL1659.50）差25cm</b>，'+
+    'B棟2FL／3FL推算值隨基準連動，確認後本頁與3D一併修正。'+
+    '⑤3FL以上與屋脊為樓高推算／判讀值，非圖面標示EL，施工前以原圖說複核。';
+}
+/* SVG圖面→canvas（下載PNG/PDF共用，2倍解析度） */
+function elevSvgCanvas(floor,lift){
+  return new Promise(function(resolve,reject){
+    var svg=elevPlanSvg(floor,lift);
+    var url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
+    var img=new Image();
+    img.onload=function(){
+      var c=document.createElement('canvas');
+      c.width=img.width*2;c.height=img.height*2;
+      var g=c.getContext('2d');
+      g.fillStyle='#ffffff';g.fillRect(0,0,c.width,c.height);
+      g.drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);resolve(c);};
+    img.onerror=function(){URL.revokeObjectURL(url);reject(new Error('圖面產生失敗'));};
+    img.src=url;});
+}
+function elevFileName(floor,ext){
+  return '杉林溪Villa-全區高程檢討-'+floor+'平面圖-'+
+    (frameLiftOn?'抬高後':'原設計')+'.'+ext;}
+function elevDownloadPng(floor){
+  elevSvgCanvas(floor,frameLiftOn).then(function(c){
+    c.toBlob(function(blob){
+      if(blob)downloadBlob(blob,elevFileName(floor,'png'));},'image/png');
+  }).catch(function(){});
+}
+function elevCanvasesPdfBlob(canvases){
+  /* canvas→JPEG→PDF，A4橫式，每層一頁（比照鋼筋PDF產生方式） */
+  var jpegs=canvases.map(function(c){
+    var url=c.toDataURL('image/jpeg',0.88),bin=atob(url.split(',')[1]);
+    var bytes=new Uint8Array(bin.length);
+    for(var k=0;k<bin.length;k++)bytes[k]=bin.charCodeAt(k);
+    return {bytes:bytes,w:c.width,h:c.height};});
+  var enc=new TextEncoder(),parts=[],offsets=[],pos=0;
+  function push(data){var b=(data instanceof Uint8Array)?data:enc.encode(data);
+    parts.push(b);pos+=b.length;}
+  function obj(n,body){offsets[n]=pos;push(n+' 0 obj\n');push(body);push('\nendobj\n');}
+  var nPages=jpegs.length,firstPage=3,firstImg=3+nPages;
+  push('%PDF-1.4\n');
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  var kids='';for(var i2=0;i2<nPages;i2++)kids+=(firstPage+i2)+' 0 R ';
+  obj(2,'<< /Type /Pages /Kids ['+kids+'] /Count '+nPages+' >>');
+  for(var p2=0;p2<nPages;p2++){
+    obj(firstPage+p2,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] '+
+      '/Resources << /XObject << /Im'+p2+' '+(firstImg+p2)+' 0 R >> >> '+
+      '/Contents '+(firstImg+nPages+p2)+' 0 R >>');}
+  jpegs.forEach(function(jb,p3){
+    offsets[firstImg+p3]=pos;
+    push((firstImg+p3)+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+jb.w+
+      ' /Height '+jb.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+
+      jb.bytes.length+' >>\nstream\n');push(jb.bytes);push('\nendstream\nendobj\n');});
+  for(var p4=0;p4<nPages;p4++){
+    var content='q 842 0 0 595 0 0 cm /Im'+p4+' Do Q';
+    obj(firstImg+nPages+p4,'<< /Length '+content.length+' >>\nstream\n'+content+'\nendstream');}
+  var xrefPos=pos,totalObjs=firstImg+2*nPages;
+  push('xref\n0 '+totalObjs+'\n0000000000 65535 f \n');
+  for(var n2=1;n2<totalObjs;n2++)
+    push(('0000000000'+offsets[n2]).slice(-10)+' 00000 n \n');
+  push('trailer\n<< /Size '+totalObjs+' /Root 1 0 R >>\nstartxref\n'+xrefPos+'\n%%EOF');
+  return new Blob(parts,{type:'application/pdf'});
+}
+function elevDownloadPdf(floors){
+  var lift=frameLiftOn;
+  Promise.all(floors.map(function(fl){return elevSvgCanvas(fl,lift);}))
+    .then(function(canvases){
+      var name=floors.length>1
+        ?'杉林溪Villa-全區高程檢討-全部樓層平面圖-'+(lift?'抬高後':'原設計')+'.pdf'
+        :elevFileName(floors[0],'pdf');
+      downloadBlob(elevCanvasesPdfBlob(canvases),name);
+    }).catch(function(){});
+}
+document.getElementById('elevLiftOffBtn').addEventListener('click',function(){setFrameLift(false);});
+document.getElementById('elevLiftOnBtn').addEventListener('click',function(){setFrameLift(true);});
+document.querySelectorAll('[data-elevfloor]').forEach(function(b){
+  b.addEventListener('click',function(){
+    elevFloor=b.getAttribute('data-elevfloor');renderElev();});});
+document.getElementById('elevPdfAllBtn').addEventListener('click',function(){
+  elevDownloadPdf(ELEV_FLOORS.map(function(f){return f[0];}));});
+document.getElementById('elevSheets').addEventListener('click',function(ev){
+  var png=ev.target.closest?ev.target.closest('[data-elev-png]'):null;
+  var pdf=ev.target.closest?ev.target.closest('[data-elev-pdf]'):null;
+  if(png)elevDownloadPng(png.getAttribute('data-elev-png'));
+  else if(pdf)elevDownloadPdf([pdf.getAttribute('data-elev-pdf')]);});
+
+
 /* 整體結構全螢幕：進分頁即滿版（能用原生 Fullscreen 就用，iPhone 等不支援時以滿版浮層呈現） */
 var prevTabBeforeFrame='single',frameExitingFs=false;
 function tryNativeFullscreen(){
@@ -12090,7 +12550,7 @@ function switchTab(which){
   frameActive=(which==='frame');
   if(frameActive)setFrameFullscreen(true);
   else{setFrameFullscreen(false);exitNativeFullscreen();}
-  [['tabSingle','single'],['tabColumn','column'],['tabWall','wall'],['tabSlab','slab'],['tabStair','stair'],['tabSteel','steel'],['tabPile','pile'],['tabRail','rail'],['tabRetain','retain'],['tabDw','dw'],['tabForm','form'],['tabConc','conc'],['tabSlope','slope'],['tabFrame','frame'],['tabRebar','rebar']].forEach(function(pair){
+  [['tabSingle','single'],['tabColumn','column'],['tabWall','wall'],['tabSlab','slab'],['tabStair','stair'],['tabSteel','steel'],['tabPile','pile'],['tabRail','rail'],['tabRetain','retain'],['tabDw','dw'],['tabForm','form'],['tabConc','conc'],['tabSlope','slope'],['tabElev','elev'],['tabFrame','frame'],['tabRebar','rebar']].forEach(function(pair){
     var elx=document.getElementById(pair[0]);
     var on=pair[1]==='rebar'?(which==='shop'||which==='takeoff'):which===pair[1];
     elx.classList.toggle('on',on);
@@ -12111,21 +12571,22 @@ function switchTab(which){
   document.getElementById('stirBtn').textContent=which==='retain'?'分布筋D13':'箍筋';
   document.getElementById('waistBtn').textContent=which==='retain'?'主筋':'腰筋';
   document.getElementById('devBtn').textContent=which==='retain'?'洩水孔':'延伸／搭接';
-  view.style.display=(frameActive||which==='takeoff'||which==='shop'||which==='dw'||which==='form'||which==='conc'||which==='slope')?'none':'';
-  document.getElementById('controls').style.display=(frameActive||which==='takeoff'||which==='shop'||which==='dw'||which==='form'||which==='conc'||which==='slope')?'none':'';
+  view.style.display=(frameActive||which==='takeoff'||which==='shop'||which==='dw'||which==='form'||which==='conc'||which==='slope'||which==='elev')?'none':'';
+  document.getElementById('controls').style.display=(frameActive||which==='takeoff'||which==='shop'||which==='dw'||which==='form'||which==='conc'||which==='slope'||which==='elev')?'none':'';
   document.getElementById('takeoffView').style.display=which==='takeoff'?'block':'none';
   document.getElementById('dwView').style.display=which==='dw'?'block':'none';
   document.getElementById('formView').style.display=which==='form'?'block':'none';
   document.getElementById('concView').style.display=which==='conc'?'block':'none';
   document.getElementById('slopeView').style.display=which==='slope'?'block':'none';
+  document.getElementById('elevView').style.display=which==='elev'?'block':'none';
   document.getElementById('rebarBar').style.display=(which==='shop'||which==='takeoff')?'flex':'none';
   document.getElementById('rebarShopBtn').classList.toggle('on',which==='shop');
   document.getElementById('rebarShopBtn').setAttribute('aria-pressed',String(which==='shop'));
   document.getElementById('rebarTkBtn').classList.toggle('on',which==='takeoff');
   document.getElementById('rebarTkBtn').setAttribute('aria-pressed',String(which==='takeoff'));
   document.getElementById('shopView').style.display=which==='shop'?'block':'none';
-  document.getElementById('panel').style.display=(which==='shop'||which==='dw'||which==='form'||which==='conc'||which==='slope')?'none':'';
-  document.getElementById('picker').style.display=(which==='takeoff'||which==='shop'||which==='dw'||which==='form'||which==='conc'||which==='slope')?'none':'';
+  document.getElementById('panel').style.display=(which==='shop'||which==='dw'||which==='form'||which==='conc'||which==='slope'||which==='elev')?'none':'';
+  document.getElementById('picker').style.display=(which==='takeoff'||which==='shop'||which==='dw'||which==='form'||which==='conc'||which==='slope'||which==='elev')?'none':'';
   frameView.style.display=frameActive?'block':'none';
   document.getElementById('frameSearch').style.display=frameActive?'block':'none';
   if(frameActive)renderFrameSearch();
@@ -12152,6 +12613,8 @@ function switchTab(which){
     renderConcrete();
   }else if(which==='slope'){
     renderSlope();
+  }else if(which==='elev'){
+    renderElev();
   }else if(which==='column'){
     cur.floor=colState.floor;floorSel.value=cur.floor;curCol=colState.col;
     fillCols();colState.col=curCol;buildColumn();resize();setView('iso');
@@ -12201,6 +12664,7 @@ document.getElementById('tabDw').addEventListener('click',function(){switchTab('
 document.getElementById('tabForm').addEventListener('click',function(){switchTab('form');});
 document.getElementById('tabConc').addEventListener('click',function(){switchTab('conc');});
 document.getElementById('tabSlope').addEventListener('click',function(){switchTab('slope');});
+document.getElementById('tabElev').addEventListener('click',function(){switchTab('elev');});
 document.getElementById('tabStair').addEventListener('click',function(){switchTab('stair');});
 document.getElementById('tabRebar').addEventListener('click',function(){switchTab(curTab==='takeoff'?'takeoff':'shop');});
 document.getElementById('tkFilter').addEventListener('change',renderTakeoff);
@@ -12680,6 +13144,7 @@ function setFrameLift(on){
   if(frameLiftOn===on){syncFrameLiftBtns();return;}
   frameLiftOn=on;syncFrameLiftBtns();hidePartDetail();
   if(curTab==='slope')renderSlope(); /* 車道斜率檢討與結構3D高程方案同步 */
+  if(curTab==='elev')renderElev(); /* 全區高程檢討與結構3D高程方案同步 */
   if(frameBuilt){buildFrame();renderFramePanel();drawPlan();} /* 重建整體模型套新高程，鏡頭/樓層/顯示開關保留 */
   frameDirty=true;
 }
