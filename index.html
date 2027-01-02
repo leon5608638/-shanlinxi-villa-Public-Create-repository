@@ -106,6 +106,9 @@
     table.tk.slopeTable td.slopeGrade{font-size:12.5px;white-space:normal}
   }
   /* 全區高程檢討：各層平面圖（白底圖面，可下載PDF/PNG） */
+  #xiaoboView{display:none;flex:1;overflow:auto;padding:14px;background:var(--panel);
+    padding-bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #xiaoboView h1{margin:0 0 4px;font-size:19px}
   #elevView{display:none;flex:1;overflow:auto;padding:14px;background:var(--panel);
     padding-bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   #elevView h1{margin:0 0 4px;font-size:19px}
@@ -415,6 +418,7 @@
       <button id="tabForm" role="tab" aria-selected="false" class="cat-doc">模板</button>
       <button id="tabRebar" role="tab" aria-selected="false" class="cat-doc">鋼筋</button>
       <button id="tabConc" role="tab" aria-selected="false" class="cat-doc">混凝土</button>
+      <button id="tabXiaobo" role="tab" aria-selected="false" class="cat-neutral">小博</button>
     </div>
     <div id="picker">
       <div class="fld">
@@ -621,6 +625,9 @@
       <div id="ccTables"></div>
       <div id="ccNotes"></div>
     </div>
+    <div id="xiaoboView">
+      <h1>小博</h1>
+    </div>
     <div id="slopeView">
       <h1>車道斜率檢討（AA段／BB段）</h1>
       <div class="tkBar" role="group" aria-label="高程方案切換">
@@ -641,6 +648,7 @@
     <div id="elevView">
       <h1>全區高程檢討（各層平面圖）</h1>
       <p class="sub">基準 GL±0＝EL1658.30。平面含 A棟、B1~B6 與外面車道（AA地面路／BB坡道）高程；
+        車道／路面沿中心線每4m標一個高程數字（GL cm，內插推算）；
         地標高程紅底黃字、棟別樓版高程藍底白字。平面位置依模型座標判讀示意，非放樣座標；
         推算高程已註明，施工前請以原圖說與現場複核為準。</p>
       <div class="tkBar" role="group" aria-label="高程方案與樓層切換">
@@ -5055,7 +5063,7 @@ var frameShowLap=true,frameLapGroup=null,frameLapLabels=null,frameSegGeom=[],fra
 var frameShowWall=true,frameShowSlab=true,frameWallGroup=null,frameSlabGroup=null;
 /* 整體結構樓層開關：A棟1~4F、B棟1~3F（屋頂併入最高層）逐層顯示/隱藏；
    每個3D物件以 userData.ff 標所屬樓層，applyFrameVisibility 統一判定 */
-var frameDirty=true,lastFrameCamPos=null,lastFrameTarget=null;
+var frameDirty=true,lastFrameCamPos=null,lastFrameTarget=null,lastFrameW=0,lastFrameH=0,lastFrameAutoResize=0;
 var frameFloorShow={A1:true,A2:true,A3:true,A4:true,B1:true,B2:true,B3:true};
 function ffOfFloor(floor){return floor==='AF'?'A1':floor==='BF'?'B1':floor;} /* AF->A1 A2/A3/A4同名 BF->B1 */
 var frameShowPile=true,framePileGroup=null;
@@ -5696,14 +5704,27 @@ function setMeasure(on){
 document.getElementById('measureBtn').addEventListener('click',function(){setMeasure(!measureOn);});
 document.getElementById('measureClearBtn').addEventListener('click',function(){measureClear();});
 function initFrame(){
-  frameRenderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
-  frameRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  /* 黑屏修復（2027-01-02 Yi手機進結構3D黑屏）：手機降低像素比與
+     陰影解析度減輕GPU負荷，避免WebGL context遺失；context遺失時
+     攔截並在回復後自動重繪，不再停在黑畫面 */
+  var smallScreen=Math.min(window.innerWidth||9999,window.innerHeight||9999)<700;
+  frameRenderer=new THREE.WebGLRenderer({antialias:true,alpha:true,
+    powerPreference:'high-performance'});
+  frameRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,smallScreen?1.5:2));
   frameRenderer.outputColorSpace=THREE.SRGBColorSpace;
   frameRenderer.toneMapping=THREE.ACESFilmicToneMapping;
   frameRenderer.toneMappingExposure=1.12;
   frameRenderer.shadowMap.enabled=true;
   frameRenderer.shadowMap.type=THREE.PCFSoftShadowMap;
   frameView.appendChild(frameRenderer.domElement);
+  frameRenderer.domElement.addEventListener('webglcontextlost',function(e){
+    e.preventDefault();
+    var hint=document.getElementById('frameHint');
+    if(hint)hint.textContent='3D畫面回復中…若仍黑屏，請按「✕ 退出」後再進結構3D模型';
+  });
+  frameRenderer.domElement.addEventListener('webglcontextrestored',function(){
+    frameDirty=true;lastFrameW=0;lastFrameH=0;resizeFrame();
+  });
   lastFrameCamPos=new THREE.Vector3(1e9,0,0);lastFrameTarget=new THREE.Vector3(1e9,0,0);
   frameScene=new THREE.Scene();
   frameScene.fog=new THREE.Fog(0x0a0e13,170,460);
@@ -5715,7 +5736,7 @@ function initFrame(){
   if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)frameControls.enableDamping=false;
   frameHemi=new THREE.HemisphereLight(0xdfeaf5,0x1a2027,0.95);frameScene.add(frameHemi);
   frameSun=new THREE.DirectionalLight(0xffffff,2.0);frameSun.position.set(14,20,10);
-  frameSun.castShadow=true;frameSun.shadow.mapSize.set(2048,2048);
+  frameSun.castShadow=true;frameSun.shadow.mapSize.set(smallScreen?1024:2048,smallScreen?1024:2048);
   frameSun.shadow.camera.left=-75;frameSun.shadow.camera.right=75;
   frameSun.shadow.camera.top=75;frameSun.shadow.camera.bottom=-75;
   frameSun.shadow.camera.near=1;frameSun.shadow.camera.far=260;
@@ -9748,8 +9769,13 @@ function resizeFrame(){
   if(!frameRenderer)return;
   var w=frameView.clientWidth,h=frameView.clientHeight;
   if(!w||!h)return;
-  frameRenderer.setSize(w,h);
   frameCamera.aspect=w/h;frameCamera.updateProjectionMatrix();
+  if(w===lastFrameW&&h===lastFrameH)return; /* 尺寸沒變不重繪，避免進3D多次resize重複render塞滿主執行緒 */
+  lastFrameW=w;lastFrameH=h;
+  frameRenderer.setSize(w,h);
+  /* 黑屏修復：setSize會清空canvas，標dirty讓animate下一幀重繪；
+     舊版只等鏡頭移動才render，進3D全螢幕resize後靜止畫面就一直黑 */
+  frameDirty=true;
 }
 function setFrameView(name,instant){
   if(!frameCamera)return;
@@ -12125,7 +12151,7 @@ function elevPlanSvg(floor,lift){
      '<text x="'+(W-28)+'" y="40" text-anchor="end" fill="#b45309" font-size="22" font-weight="800">'+
      scheme+'</text>'+
      '<text x="28" y="70" fill="#555555" font-size="17">'+
-     '基準 GL±0＝EL1658.30（GL單位cm）・地標高程紅底黃字・樓版高程藍底白字・平面位置判讀示意，非放樣座標</text>'+
+     '基準 GL±0＝EL1658.30・車道/路面每4m標高程數字（GL cm，內插推算）・地標紅底黃字・樓版藍底白字・位置判讀示意，非放樣座標</text>'+
      '<line x1="0" y1="'+TOP+'" x2="'+W+'" y2="'+TOP+'" stroke="#14181d" stroke-width="2.5"/>';
   /* 地形底圖＋格網 */
   h+='<rect x="0" y="'+TOP+'" width="'+W+'" height="600" fill="#e9f0dc"/>';
@@ -12277,6 +12303,98 @@ function elevPlanSvg(floor,lift){
      [-36.5,5.0,lift?'B6前方 GL+58（地面）':'B6前方 EL1658.49','landmark',-30]];
   }
   marks.forEach(function(m){h+=pill(m[0],m[1],m[2],m[3],m[4],m[5]);});
+  /* 車道/路面每4m高程（2027-01-02 Yi）：沿中心線里程每4m一點，
+     只寫高程數字（GL cm，如+130），不寫位置名稱；左右交錯偏移，
+     與大標籤重疊時自動換邊。高程依AA/BB縱坡與控制點內插推算：
+     AA同3D地面路（B4轉角GL+100緩升AA GL+130平段、入口順接
+     A1FL GL+150；原設計迴轉EL1658.44順降GL±0）、BB同車道斜率
+     檢討分段（B6前方GL+58→西路口GL+100→B5起坡GL+130→原西入口
+     約GL+265→車道面GL+480；原設計西入口EL1658.50→連結點
+     EL1661.50）、西側地面路B6前方往舊木屋區（GL+58→+40）、
+     2F版上車道連結點往溪山路交會、溪山路現況高程（不抬高）。 */
+  function ss01(u){u=Math.max(0,Math.min(1,u));return u*u*(3-2*u);}
+  function profEl(anchors,s){ /* anchors:[[里程,原設計EL,抬高後EL],...]線性內插 */
+    if(s<=anchors[0][0])return anchors[0][lift?2:1];
+    for(var ai=1;ai<anchors.length;ai++){
+      if(s<=anchors[ai][0]){
+        var a0=anchors[ai-1],a1=anchors[ai],
+            t=(s-a0[0])/Math.max(0.001,a1[0]-a0[0]);
+        return a0[lift?2:1]+(a1[lift?2:1]-a0[lift?2:1])*t;}}
+    return anchors[anchors.length-1][lift?2:1];}
+  var aaOrigEl=[1658.44,1658.43,1658.41,1658.40,1658.38,1658.37,
+    1658.35,1658.34,1658.33,1658.32,1658.30,1658.30,1658.30,1658.30,
+    1658.30,1658.30,1658.30,1658.30,1658.30,1658.30,1658.30,1658.30,1658.30];
+  var spotRoutes=[
+   {pts:AA,color:'#d92c20',el:function(s,total){
+      if(lift){var as=s*46.2/total;
+        return as<=19.3?1659.30+0.30*ss01(as/19.3)
+          :(as<=37.7?1659.60:1659.60+0.20*ss01((as-37.7)/8.5));}
+      var cum=[0];
+      for(var ci=1;ci<AA.length;ci++)cum.push(cum[ci-1]+Math.hypot(
+        AA[ci][0]-AA[ci-1][0],AA[ci][1]-AA[ci-1][1]));
+      return profEl(AA.map(function(p,pi){return [cum[pi],aaOrigEl[pi],aaOrigEl[pi]];}),s);}},
+   {pts:BB,color:'#a87400',el:function(s,total){
+      return profEl([[0,1658.49,1658.88],[12.45,1658.44,1659.30],
+        [16.60,1658.44,1659.60],[30.90,1658.50,1660.95],
+        [total,1661.50,1663.10]],s);}},
+   {pts:WEST.slice(6),color:'#5a6b4a',el:function(s){
+      return profEl([[0,1658.49,1658.88],[1.51,1658.50,1658.89],
+        [7.58,1658.54,1658.85],[13.66,1658.57,1658.76],
+        [19.76,1658.60,1658.70]],s);}},
+   {pts:MAIN.slice(0,13).reverse(),color:'#a87400',el:function(s,total){
+      return profEl([[0,1661.50,1663.10],[13.65,1661.50,1663.00],
+        [23.41,1661.50,1663.00],[28.41,1661.70,1663.00],
+        [33.24,1662.20,1663.00],[total,1662.90,1662.90]],s);}},
+   {pts:EAST,color:'#5a6b4a',el:function(s){
+      return profEl([[0,1661.00,1661.00],[10.20,1661.80,1661.80],
+        [18.34,1662.50,1662.50],[25.36,1662.90,1662.90],
+        [35.42,1663.60,1663.60],[46.01,1664.40,1664.40],
+        [57.56,1665.20,1665.20],[68.84,1665.90,1665.90]],s);}}];
+  /* 大標籤範圍（每4m數字避開，必要時換邊） */
+  var markRects=marks.map(function(m){
+    var w=20;for(var ci=0;ci<m[2].length;ci++)w+=m[2].charCodeAt(ci)>255?17:9.5;
+    return {cx:px(m[0])+(m[5]||0),cy:pz(m[1])+(m[4]||0),hw:w/2,hh:15};});
+  h+='<g'+(upper?' opacity="0.82"':'')+'>';
+  spotRoutes.forEach(function(rt){
+    var cum=[0];
+    for(var i=1;i<rt.pts.length;i++)cum.push(cum[i-1]+Math.hypot(
+      rt.pts[i][0]-rt.pts[i-1][0],rt.pts[i][1]-rt.pts[i-1][1]));
+    var total=cum[cum.length-1],n=0;
+    for(var s=4;s<total-0.5;s+=4,n++){
+      var seg=1;while(seg<cum.length-1&&cum[seg]<s)seg++;
+      var p0=rt.pts[seg-1],p1=rt.pts[seg],
+          segLen=Math.max(0.001,cum[seg]-cum[seg-1]),
+          t=(s-cum[seg-1])/segLen,
+          x=p0[0]+(p1[0]-p0[0])*t,z=p0[1]+(p1[1]-p0[1])*t,
+          dx=(p1[0]-p0[0])/segLen,dz=(p1[1]-p0[1])/segLen,
+          nx=-dz,nz=dx;
+      var cm=Math.round((rt.el(s,total)-1658.30)*100),
+          txt=cm===0?'±0':((cm>0?'+':'−')+Math.abs(cm)),
+          w=15+txt.length*8.4;
+      function cand(side){
+        return {cx:px(x+nx*side*3.05),cy:pz(z+nz*side*3.05)};}
+      function hit(c){
+        return markRects.some(function(r){
+          return Math.abs(c.cx-r.cx)<r.hw+w/2+2&&
+                 Math.abs(c.cy-r.cy)<r.hh+13;});}
+      function inBounds(c){
+        return c.cx>=w/2+4&&c.cx<=W-w/2-4&&c.cy>=TOP+16&&c.cy<=TOP+584;}
+      var side=(n%2===0)?1:-1,c=cand(side);
+      if((hit(c)||!inBounds(c))&&!hit(cand(-side))&&inBounds(cand(-side))){
+        side=-side;c=cand(side);}
+      if(!inBounds(c))continue;
+      h+='<line x1="'+px(x).toFixed(1)+'" y1="'+pz(z).toFixed(1)+
+         '" x2="'+c.cx.toFixed(1)+'" y2="'+c.cy.toFixed(1)+
+         '" stroke="'+rt.color+'" stroke-width="1.3" opacity="0.75"/>'+
+         '<circle cx="'+px(x).toFixed(1)+'" cy="'+pz(z).toFixed(1)+
+         '" r="3.4" fill="'+rt.color+'" stroke="#ffffff" stroke-width="1.4"/>'+
+         '<rect x="'+(c.cx-w/2).toFixed(1)+'" y="'+(c.cy-11)+'" width="'+
+         w.toFixed(1)+'" height="22" rx="6" fill="#ffffff" fill-opacity="0.94" '+
+         'stroke="'+rt.color+'" stroke-width="1.6"/>'+
+         '<text x="'+c.cx.toFixed(1)+'" y="'+(c.cy+5)+'" text-anchor="middle" '+
+         'fill="#14181d" font-size="14" font-weight="800">'+txt+'</text>';}
+  });
+  h+='</g>';
   /* 指北針＋比例尺 */
   h+='<g transform="translate('+(W-52)+' '+(TOP+52)+')"><circle r="30" fill="#ffffff" stroke="#54677f"/>'+
      '<path d="M0 -22 L7 8 L0 2 L-7 8 Z" fill="#14181d"/>'+
@@ -12488,7 +12606,9 @@ function tryNativeFullscreen(){
     var req=el.requestFullscreen||el.webkitRequestFullscreen;
     if(req&&!document.fullscreenElement&&!document.webkitFullscreenElement){
       var p=req.call(el);
-      if(p&&p.catch)p.catch(function(){});
+      if(p&&p.then)p.then(function(){
+        setTimeout(resizeFrame,60);setTimeout(resizeFrame,350);
+      }).catch(function(){setTimeout(resizeFrame,60);});
     }
   }catch(e){}
 }
@@ -12535,6 +12655,13 @@ function onNativeFullscreenChange(){
 }
 document.addEventListener('fullscreenchange',onNativeFullscreenChange);
 document.addEventListener('webkitfullscreenchange',onNativeFullscreenChange);
+/* 黑屏修復：切回前景/從背景回復時canvas可能被系統清空，重繪一次 */
+document.addEventListener('visibilitychange',function(){
+  if(!document.hidden&&frameActive){frameDirty=true;setTimeout(resizeFrame,80);}});
+window.addEventListener('pageshow',function(){
+  if(frameActive){frameDirty=true;setTimeout(resizeFrame,80);}});
+window.addEventListener('orientationchange',function(){
+  if(frameActive){frameDirty=true;setTimeout(resizeFrame,150);setTimeout(resizeFrame,500);}});
 document.getElementById('frameExitBtn').addEventListener('click',exitFrameFullscreen);
 document.getElementById('frameCtrlBtn').addEventListener('click',function(){
   document.body.classList.toggle('frame-ctrl-hide');syncFrameFsButtons();});
@@ -12550,7 +12677,7 @@ function switchTab(which){
   frameActive=(which==='frame');
   if(frameActive)setFrameFullscreen(true);
   else{setFrameFullscreen(false);exitNativeFullscreen();}
-  [['tabSingle','single'],['tabColumn','column'],['tabWall','wall'],['tabSlab','slab'],['tabStair','stair'],['tabSteel','steel'],['tabPile','pile'],['tabRail','rail'],['tabRetain','retain'],['tabDw','dw'],['tabForm','form'],['tabConc','conc'],['tabSlope','slope'],['tabElev','elev'],['tabFrame','frame'],['tabRebar','rebar']].forEach(function(pair){
+  [['tabSingle','single'],['tabColumn','column'],['tabWall','wall'],['tabSlab','slab'],['tabStair','stair'],['tabSteel','steel'],['tabPile','pile'],['tabRail','rail'],['tabRetain','retain'],['tabDw','dw'],['tabForm','form'],['tabConc','conc'],['tabSlope','slope'],['tabElev','elev'],['tabFrame','frame'],['tabRebar','rebar'],['tabXiaobo','xiaobo']].forEach(function(pair){
     var elx=document.getElementById(pair[0]);
     var on=pair[1]==='rebar'?(which==='shop'||which==='takeoff'):which===pair[1];
     elx.classList.toggle('on',on);
@@ -12571,22 +12698,23 @@ function switchTab(which){
   document.getElementById('stirBtn').textContent=which==='retain'?'分布筋D13':'箍筋';
   document.getElementById('waistBtn').textContent=which==='retain'?'主筋':'腰筋';
   document.getElementById('devBtn').textContent=which==='retain'?'洩水孔':'延伸／搭接';
-  view.style.display=(frameActive||which==='takeoff'||which==='shop'||which==='dw'||which==='form'||which==='conc'||which==='slope'||which==='elev')?'none':'';
-  document.getElementById('controls').style.display=(frameActive||which==='takeoff'||which==='shop'||which==='dw'||which==='form'||which==='conc'||which==='slope'||which==='elev')?'none':'';
+  view.style.display=(frameActive||which==='takeoff'||which==='shop'||which==='dw'||which==='form'||which==='conc'||which==='slope'||which==='elev'||which==='xiaobo')?'none':'';
+  document.getElementById('controls').style.display=(frameActive||which==='takeoff'||which==='shop'||which==='dw'||which==='form'||which==='conc'||which==='slope'||which==='elev'||which==='xiaobo')?'none':'';
   document.getElementById('takeoffView').style.display=which==='takeoff'?'block':'none';
   document.getElementById('dwView').style.display=which==='dw'?'block':'none';
   document.getElementById('formView').style.display=which==='form'?'block':'none';
   document.getElementById('concView').style.display=which==='conc'?'block':'none';
   document.getElementById('slopeView').style.display=which==='slope'?'block':'none';
   document.getElementById('elevView').style.display=which==='elev'?'block':'none';
+  document.getElementById('xiaoboView').style.display=which==='xiaobo'?'block':'none';
   document.getElementById('rebarBar').style.display=(which==='shop'||which==='takeoff')?'flex':'none';
   document.getElementById('rebarShopBtn').classList.toggle('on',which==='shop');
   document.getElementById('rebarShopBtn').setAttribute('aria-pressed',String(which==='shop'));
   document.getElementById('rebarTkBtn').classList.toggle('on',which==='takeoff');
   document.getElementById('rebarTkBtn').setAttribute('aria-pressed',String(which==='takeoff'));
   document.getElementById('shopView').style.display=which==='shop'?'block':'none';
-  document.getElementById('panel').style.display=(which==='shop'||which==='dw'||which==='form'||which==='conc'||which==='slope'||which==='elev')?'none':'';
-  document.getElementById('picker').style.display=(which==='takeoff'||which==='shop'||which==='dw'||which==='form'||which==='conc'||which==='slope'||which==='elev')?'none':'';
+  document.getElementById('panel').style.display=(which==='shop'||which==='dw'||which==='form'||which==='conc'||which==='slope'||which==='elev'||which==='xiaobo')?'none':'';
+  document.getElementById('picker').style.display=(which==='takeoff'||which==='shop'||which==='dw'||which==='form'||which==='conc'||which==='slope'||which==='elev'||which==='xiaobo')?'none':'';
   frameView.style.display=frameActive?'block':'none';
   document.getElementById('frameSearch').style.display=frameActive?'block':'none';
   if(frameActive)renderFrameSearch();
@@ -12598,7 +12726,11 @@ function switchTab(which){
     if(!frameBuilt||frameFloor!==fk){try{buildFrame();}catch(err){document.getElementById('frameTitle').textContent='整體結構建模錯誤：'+(err&&err.message||err);}frameFloor=fk;resizeFrame();setFrameView('iso',true);}
     resizeFrame();
     tryNativeFullscreen();
+    /* 黑屏修復：全螢幕切換動畫期間尺寸還會變，延遲多次
+       resize+重繪（resizeFrame內含render），確保進3D就有畫面 */
     setTimeout(resizeFrame,120);
+    setTimeout(resizeFrame,450);
+    setTimeout(resizeFrame,900);
     if(frameCamera.position.lengthSq()===0)setFrameView('iso',true);
     frameHighlight();drawPlan();renderFramePanel();
   }else if(which==='shop'){
@@ -12615,6 +12747,8 @@ function switchTab(which){
     renderSlope();
   }else if(which==='elev'){
     renderElev();
+  }else if(which==='xiaobo'){
+    /* 小博分頁：先空白（2027-01-02 Yi指定新增，內容待定） */
   }else if(which==='column'){
     cur.floor=colState.floor;floorSel.value=cur.floor;curCol=colState.col;
     fillCols();colState.col=curCol;buildColumn();resize();setView('iso');
@@ -12663,6 +12797,7 @@ document.getElementById('tabRetain').addEventListener('click',function(){switchT
 document.getElementById('tabDw').addEventListener('click',function(){switchTab('dw');});
 document.getElementById('tabForm').addEventListener('click',function(){switchTab('form');});
 document.getElementById('tabConc').addEventListener('click',function(){switchTab('conc');});
+document.getElementById('tabXiaobo').addEventListener('click',function(){switchTab('xiaobo');});
 document.getElementById('tabSlope').addEventListener('click',function(){switchTab('slope');});
 document.getElementById('tabElev').addEventListener('click',function(){switchTab('elev');});
 document.getElementById('tabStair').addEventListener('click',function(){switchTab('stair');});
@@ -13231,6 +13366,11 @@ function animate(now){
   }
   if(!frameActive){controls.update();renderer.render(scene,camera);}
   if(frameActive&&frameRenderer){
+    /* 黑屏自我修復：canvas尺寸與容器不一致（全螢幕/轉向/瀏覽器
+       工具列收合後）就resize並重繪，不等使用者拖曳 */
+    var fcw=frameView.clientWidth,fch=frameView.clientHeight;
+    if(fcw&&fch&&(fcw!==lastFrameW||fch!==lastFrameH)&&
+       now-lastFrameAutoResize>300){lastFrameAutoResize=now;resizeFrame();}
     if(frameTween){
       var ft=Math.min(1,(now-frameTween.start)/frameTween.dur);
       var fe=1-Math.pow(1-ft,3);
