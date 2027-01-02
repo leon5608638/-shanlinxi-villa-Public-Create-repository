@@ -356,14 +356,14 @@
   body.frame-full #frameControls{position:absolute;left:0;right:0;z-index:16;
     bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
     padding-bottom:10px;
-    background:rgba(17,22,30,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    background:rgba(17,22,30,.96); /* 不用backdrop-filter模糊：覆蓋在動畫canvas上每幀重算模糊，手機拖曳卡死主因之一 */
     max-height:44dvh;overflow-y:auto}
   /* 結構3D部位詳細資料視窗：點部位/標籤跳出（標籤只顯示部位名稱） */
   #partDetail{display:none;position:absolute;z-index:30;top:calc(64px + env(safe-area-inset-top,0px));
     right:12px;width:min(430px,calc(100vw - 24px));max-height:min(72dvh,640px);overflow-y:auto;
     background:rgba(13,18,26,.94);border:1px solid var(--accent);border-radius:14px;
     padding:14px 16px 12px;box-shadow:0 14px 40px rgba(0,0,0,.55);
-    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+    /* 無backdrop-filter，見frameControls註解 */}
   #partDetail.open{display:block}
   #partDetail h2{margin:0 44px 2px 0;font-size:18px}
   #partDetail .pdSub{color:var(--muted);font-size:12px;margin:0 0 8px}
@@ -379,7 +379,7 @@
   #measureBtn.on{background:#4a2f10;border-color:#f5a623;color:#ffe1a8;font-weight:800}
   #measureRead{display:none;background:rgba(13,18,26,.94);border:1px solid #f5a623;
     border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.65;color:var(--ink);
-    box-shadow:0 10px 30px rgba(0,0,0,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+    box-shadow:0 10px 30px rgba(0,0,0,.45);/* 無backdrop-filter，見frameControls註解 */}
   #measureRead.open{display:block}
   #measureRead b{color:#ffd23f}
   #measureRead .mBig{font-size:15px;font-weight:800}
@@ -843,9 +843,11 @@ function __appMain(){
 (function(){
 "use strict";
 var errBox=document.getElementById('err');
+var lastErrMsg='';
 window.addEventListener('error',function(e){
-  errBox.style.display='block';
-  errBox.textContent='模型載入發生問題：'+(e.message||'未知錯誤')+'（請重新整理頁面）';
+  var m='模型載入發生問題：'+(e.message||'未知錯誤')+'（請重新整理頁面）';
+  if(m===lastErrMsg)return; /* 同一錯誤每幀重複觸發時不重寫DOM，避免版面重算拖垮拖曳 */
+  lastErrMsg=m;errBox.style.display='block';errBox.textContent=m;
 });
 
 /* ===== 樑資料：依 S2.01/S2.02/S2.03 逐支判讀 =====
@@ -1024,8 +1026,9 @@ function fillBeams(keepId){
 var view=document.getElementById('view');
 /* 手機流暢：小3D像素比比照結構3D，手機上限1.5（原2.0，GPU負荷約降四成） */
 var smallScreenView=Math.min(window.innerWidth||9999,window.innerHeight||9999)<700;
-var renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,smallScreenView?1.5:2));
+var renderer=new THREE.WebGLRenderer({antialias:!smallScreenView,alpha:true,stencil:false,
+  powerPreference:'high-performance'}); /* 手機關MSAA+stencil降GPU負荷，確保拖得動 */
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,smallScreenView?1.25:2));
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFShadowMap;
 renderer.shadowMap.autoUpdate=false; /* 陰影只在場景變動時重算，旋轉拖曳不再每幀跑陰影 */
@@ -1033,12 +1036,22 @@ renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.12;
 view.appendChild(renderer.domElement);
+renderer.domElement.addEventListener('webglcontextlost',function(e){
+  e.preventDefault(); /* GPU重置/context遺失時攔截，嘗試自動回復，不停在凍結畫面 */
+  var ext=renderer.getContext().getExtension('WEBGL_lose_context');
+  if(ext)setTimeout(function(){try{ext.restoreContext();}catch(err){}},600);
+});
+renderer.domElement.addEventListener('webglcontextrestored',function(){
+  viewDirty=true;viewShadowDirty=true;lastCamPos.set(1e9,0,0);resize();
+});
+renderer.domElement.addEventListener('pointerdown',function(){tween=null;}); /* 使用者一拖就取消視角動畫，不跟手指搶鏡頭 */
 
 var scene=new THREE.Scene();
 scene.fog=new THREE.Fog(0x0a0e13,16,32);
 var camera=new THREE.PerspectiveCamera(42,1,0.1,80);
+var viewCamDirty=true,viewShadowDirty=true; /* 鏡頭dirty與陰影dirty分開：拖曳不重算陰影 */
 var controls=new THREE.OrbitControls(camera,renderer.domElement);
-controls.addEventListener('change',function(){viewDirty=true;}); /* 鏡頭一動就重繪，拖曳不被按需重繪擋住 */
+controls.addEventListener('change',function(){viewCamDirty=true;}); /* 鏡頭移動只重繪畫面、不重算陰影（舊版每幀重算陰影圖，拖曳卡死主因） */
 controls.enableDamping=true; controls.dampingFactor=0.08;
 controls.minDistance=1.4; controls.maxDistance=24;
 controls.autoRotateSpeed=1.1;
@@ -1048,7 +1061,7 @@ if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches){
 scene.add(new THREE.HemisphereLight(0xdfeaf5,0x1a2027,0.85));
 var key=new THREE.DirectionalLight(0xffffff,2.0);
 key.position.set(4.5,7,4); key.castShadow=true;
-key.shadow.mapSize.set(smallScreenView?1024:2048,smallScreenView?1024:2048);
+key.shadow.mapSize.set(smallScreenView?512:2048,smallScreenView?512:2048);
 key.shadow.camera.left=-5;key.shadow.camera.right=5;
 key.shadow.camera.top=4;key.shadow.camera.bottom=-3;
 key.shadow.camera.far=20; key.shadow.bias=-0.0004;
@@ -2738,8 +2751,10 @@ toggle('endColBtn',function(){showEndCol=!showEndCol;if(endColGroup)endColGroup.
 /* 按需重繪（比照結構3D的frameDirty）：靜止時不重繪、切到門窗表/混凝土等
    無3D分頁時完全不跑，省電也讓手機捲動更順；任何點選/切換/縮放都標dirty */
 var viewDirty=true,lastCamPos=new THREE.Vector3(1e9,0,0),lastCamTarget=new THREE.Vector3(1e9,0,0);
-['pointerdown','click','change','keydown','wheel','touchstart'].forEach(function(ev){
+['pointerdown','keydown','wheel','touchstart'].forEach(function(ev){
   document.addEventListener(ev,function(){viewDirty=true;},{passive:true,capture:true});});
+['click','change'].forEach(function(ev){ /* 點選/切換可能重建模型，陰影才需重算一次（拖曳不觸發click） */
+  document.addEventListener(ev,function(){viewDirty=true;viewShadowDirty=true;},{passive:true,capture:true});});
 ['visibilitychange','pageshow','orientationchange'].forEach(function(ev){
   document.addEventListener(ev,function(){viewDirty=true;});});
 function resize(){
@@ -2747,7 +2762,7 @@ function resize(){
   if(!w||!h)return;
   renderer.setSize(w,h);
   camera.aspect=w/h;camera.updateProjectionMatrix();
-  viewDirty=true; /* setSize清空canvas，下一幀重繪 */
+  viewDirty=true;viewShadowDirty=true; /* setSize清空canvas，下一幀重繪 */
 }
 window.addEventListener('resize',resize);
 
@@ -5106,6 +5121,8 @@ var frameShowWall=true,frameShowSlab=true,frameWallGroup=null,frameSlabGroup=nul
 /* 整體結構樓層開關：A棟1~4F、B棟1~3F（屋頂併入最高層）逐層顯示/隱藏；
    每個3D物件以 userData.ff 標所屬樓層，applyFrameVisibility 統一判定 */
 var frameDirty=true,lastFrameCamPos=null,lastFrameTarget=null,lastFrameW=0,lastFrameH=0,lastFrameAutoResize=0;
+var frameCamDirty=true,frameShadowDirty=true,framePointerDown=false,frameRenderErrs=0;
+var frameQLastDrop=0; /* 鏡頭dirty/陰影dirty分開；拖曳中不resize不降畫質，避免中途凍結 */
 var frameQLevel=0,frameQCount=0,frameQSlow=0,lastFrameRenderT=0,frameBuilding=false; /* 自適應畫質：拖曳持續掉幀就自動降像素比，不卡住 */
 var frameFloorShow={A1:true,A2:true,A3:true,A4:true,B1:true,B2:true,B3:true};
 function ffOfFloor(floor){return floor==='AF'?'A1':floor==='BF'?'B1':floor;} /* AF->A1 A2/A3/A4同名 BF->B1 */
@@ -5751,10 +5768,10 @@ function initFrame(){
      陰影解析度減輕GPU負荷，避免WebGL context遺失；context遺失時
      攔截並在回復後自動重繪，不再停在黑畫面 */
   var smallScreen=Math.min(window.innerWidth||9999,window.innerHeight||9999)<700;
-  frameRenderer=new THREE.WebGLRenderer({antialias:true,alpha:false,
-    powerPreference:'high-performance'});
+  frameRenderer=new THREE.WebGLRenderer({antialias:!smallScreen,alpha:false,stencil:false,
+    powerPreference:'high-performance'}); /* 手機關MSAA+stencil：全螢幕場景GPU負荷大降 */
   frameRenderer.setClearColor(0x0a0e13,1); /* 不透明畫布免全螢幕合成，手機拖曳更順 */
-  frameRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,smallScreen?1:2)); /* 手機1.0優先拖得動，掉幀再自動往下降 */
+  frameRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,smallScreen?1:1.75)); /* 手機1.0優先拖得動，掉幀再自動往下降 */
   frameRenderer.outputColorSpace=THREE.SRGBColorSpace;
   frameRenderer.toneMapping=THREE.ACESFilmicToneMapping;
   frameRenderer.toneMappingExposure=1.12;
@@ -5763,26 +5780,29 @@ function initFrame(){
   frameRenderer.shadowMap.autoUpdate=false; /* 陰影只在場景變動(frameDirty)時重算，旋轉拖曳更順 */
   frameView.appendChild(frameRenderer.domElement);
   frameRenderer.domElement.addEventListener('webglcontextlost',function(e){
-    e.preventDefault();
+    e.preventDefault(); /* GPU記憶體不足/context遺失＝「剛能動又不能動」常見元兇：攔截並主動要求回復 */
     var hint=document.getElementById('frameHint');
     if(hint)hint.textContent='3D畫面回復中…若仍黑屏，請按「✕ 退出」後再進結構3D模型';
+    var ext=frameRenderer.getContext().getExtension('WEBGL_lose_context');
+    if(ext)setTimeout(function(){try{ext.restoreContext();}catch(err){}},600);
   });
   frameRenderer.domElement.addEventListener('webglcontextrestored',function(){
-    frameDirty=true;lastFrameW=0;lastFrameH=0;resizeFrame();
+    frameDirty=true;frameShadowDirty=true;frameRenderErrs=0;
+    lastFrameW=0;lastFrameH=0;lastFrameCamPos.set(1e9,0,0);resizeFrame();
   });
   lastFrameCamPos=new THREE.Vector3(1e9,0,0);lastFrameTarget=new THREE.Vector3(1e9,0,0);
   frameScene=new THREE.Scene();
   frameScene.fog=new THREE.Fog(0x0a0e13,170,460);
   frameCamera=new THREE.PerspectiveCamera(42,1,0.1,700);
   frameControls=new THREE.OrbitControls(frameCamera,frameRenderer.domElement);
-  frameControls.addEventListener('change',function(){frameDirty=true;}); /* 鏡頭一動就重繪，旋轉拖曳保證有反應 */
+  frameControls.addEventListener('change',function(){frameCamDirty=true;}); /* 鏡頭移動只重繪、不重算陰影（舊版拖曳每幀全場景陰影重算，手機卡死主因） */
   frameControls.enableDamping=true;frameControls.dampingFactor=0.08;
   frameControls.minDistance=4;frameControls.maxDistance=320;
   frameControls.autoRotateSpeed=1.0;
   if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)frameControls.enableDamping=false;
   frameHemi=new THREE.HemisphereLight(0xdfeaf5,0x1a2027,0.95);frameScene.add(frameHemi);
   frameSun=new THREE.DirectionalLight(0xffffff,2.0);frameSun.position.set(14,20,10);
-  frameSun.castShadow=true;frameSun.shadow.mapSize.set(smallScreen?1024:2048,smallScreen?1024:2048);
+  frameSun.castShadow=true;frameSun.shadow.mapSize.set(smallScreen?512:2048,smallScreen?512:2048); /* 手機陰影圖512且只在場景變動時重算 */
   frameSun.shadow.camera.left=-75;frameSun.shadow.camera.right=75;
   frameSun.shadow.camera.top=75;frameSun.shadow.camera.bottom=-75;
   frameSun.shadow.camera.near=1;frameSun.shadow.camera.far=260;
@@ -5793,7 +5813,14 @@ function initFrame(){
   frameGrid.material.transparent=true;frameGrid.material.opacity=0.5;frameGrid.position.y=-2.05;frameScene.add(frameGrid);
   /* 點選樑（區分拖曳） */
   var downX=0,downY=0,downT=0;
-  frameRenderer.domElement.addEventListener('pointerdown',function(e){downX=e.clientX;downY=e.clientY;downT=Date.now();});
+  frameRenderer.domElement.addEventListener('pointerdown',function(e){
+    downX=e.clientX;downY=e.clientY;downT=Date.now();
+    framePointerDown=true;frameTween=null;frameRenderErrs=0; /* 一拖取消視角動畫，不搶鏡頭 */
+  });
+  ['pointerup','pointercancel'].forEach(function(ev){
+    frameRenderer.domElement.addEventListener(ev,function(){
+      framePointerDown=false;lastFrameAutoResize=0; /* 放手後才補resize/降畫質，拖曳中不凍結 */
+    });});
   frameRenderer.domElement.addEventListener('pointerup',function(e){
     /* 外觀材質展示模式點部位仍跳詳細視窗，僅樑/柱不跳頁 */
     if(Math.hypot(e.clientX-downX,e.clientY-downY)>7||Date.now()-downT>600)return;
@@ -5849,7 +5876,7 @@ function stripFrameTextLabels(){
   });
 }
 function frameHighlight(){
-  frameDirty=true;
+  frameDirty=true;frameShadowDirty=true;
   frameLapLabelRefresh();
   frameMeshes.forEach(function(m){
     var sel=m.userData.beamId===frameState.beam&&m.userData.floor===frameState.floor;
@@ -6874,7 +6901,7 @@ function drawRetainSection(w){
    樑柱剛接Fix（S5.02彎矩接合，翼緣C.P.全滲透/腹板S10T M22）、小樑鉸接Hinge。 */
 var frameSteelMode='all',frameSteelGroup=null; /* all=RC+鋼構合併 steel=只看鋼構 rc=只看RC */
 function applyFrameVisibility(){
-  frameDirty=true;
+  frameDirty=true;frameShadowDirty=true;
   var rc=frameSteelMode!=='steel',st=frameSteelMode!=='rc';
   var catShow={steel:st,beam:rc&&frameShowBeam,col:rc&&frameShowCol,wall:rc&&frameShowWall,
     pile:frameShowPile,rail:frameShowRail,bridge:frameShowBridge,retain:frameShowRetain,terrain:frameShowTerrain,road:frameShowRoad,slab:rc&&frameShowSlab,lap:rc&&frameShowLap};
@@ -9835,7 +9862,8 @@ function setFrameView(name,instant){
     name==='front'?new THREE.Vector3(0,cy+3.2,d):new THREE.Vector3(d*0.55,d*0.52+cy,d*0.72);
   if(instant){frameTween=null;frameCamera.position.copy(pos);
     frameControls.target.set(2,cy-2.4,4);frameControls.update();frameDirty=true;
-    if(frameRenderer){frameRenderer.shadowMap.needsUpdate=true;frameRenderer.render(frameScene,frameCamera);}
+    if(frameRenderer){if(frameShadowDirty){frameRenderer.shadowMap.needsUpdate=true;frameShadowDirty=false;}
+      frameRenderer.render(frameScene,frameCamera);}
   }else frameTween={p0:frameCamera.position.clone(),p1:pos,
     t0:frameControls.target.clone(),t1:new THREE.Vector3(2,cy-2.4,4),
     start:performance.now(),dur:750};
@@ -13430,18 +13458,22 @@ function animate(now){
   if(!frameActive&&view.clientWidth>0){ /* 無3D分頁(view隱藏)不重繪 */
     controls.update();
     var cp=camera.position,ct=controls.target;
-    if(viewDirty||tween||controls.autoRotate||
+    if(viewDirty||viewCamDirty||tween||controls.autoRotate||
        cp.distanceToSquared(lastCamPos)>1e-8||ct.distanceToSquared(lastCamTarget)>1e-8){
-      if(viewDirty)renderer.shadowMap.needsUpdate=true;
-      renderer.render(scene,camera);viewDirty=false;
+      /* 陰影只在場景變動(viewShadowDirty)時重算；拖曳旋轉只重繪畫面。
+         舊版鏡頭一動就全場景陰影重算，手機每幀雙倍負荷＝拖曳卡死主因 */
+      if(viewShadowDirty){renderer.shadowMap.needsUpdate=true;viewShadowDirty=false;}
+      try{renderer.render(scene,camera);}catch(err){viewDirty=false;viewCamDirty=false;}
+      viewDirty=false;viewCamDirty=false;
       lastCamPos.copy(cp);lastCamTarget.copy(ct);
     }
   }
   if(frameActive&&frameRenderer){
     /* 黑屏自我修復：canvas尺寸與容器不一致（全螢幕/轉向/瀏覽器
-       工具列收合後）就resize並重繪，不等使用者拖曳 */
+       工具列收合後）就resize並重繪；但拖曳中不resize（setSize重配
+       繪圖緩衝會中途凍結，像「剛能動又不能動」），放手後下一幀補上 */
     var fcw=frameView.clientWidth,fch=frameView.clientHeight;
-    if(fcw&&fch&&(fcw!==lastFrameW||fch!==lastFrameH)&&
+    if(fcw&&fch&&(fcw!==lastFrameW||fch!==lastFrameH)&&!framePointerDown&&
        now-lastFrameAutoResize>300){lastFrameAutoResize=now;resizeFrame();}
     if(frameTween){
       var ft=Math.min(1,(now-frameTween.start)/frameTween.dur);
@@ -13452,20 +13484,39 @@ function animate(now){
     }
     frameControls.update();
     var fcp=frameCamera.position,fct=frameControls.target;
-    if(frameDirty||frameTween||frameControls.autoRotate||fcp.distanceToSquared(lastFrameCamPos)>1e-8||fct.distanceToSquared(lastFrameTarget)>1e-8){
-      if(frameDirty)frameRenderer.shadowMap.needsUpdate=true;
-      frameRenderer.render(frameScene,frameCamera);frameDirty=false;
+    var camMoved=fcp.distanceToSquared(lastFrameCamPos)>1e-8||
+      fct.distanceToSquared(lastFrameTarget)>1e-8;
+    if(frameRenderErrs<3&&(frameDirty||frameCamDirty||frameTween||
+       frameControls.autoRotate||camMoved)){
+      if(frameShadowDirty){frameRenderer.shadowMap.needsUpdate=true;frameShadowDirty=false;}
+      try{
+        frameRenderer.render(frameScene,frameCamera);frameRenderErrs=0;
+      }catch(err){
+        /* render連續出錯時停手等下一次觸控，不每幀重試把主執行緒塞死 */
+        frameRenderErrs++;
+        var fh=document.getElementById('frameHint');
+        if(fh)fh.textContent='3D繪圖回復中…請再拖曳一次，或按「✕ 退出」後再進結構3D模型';
+      }
+      frameDirty=false;frameCamDirty=false;
       lastFrameCamPos.copy(fcp);lastFrameTarget.copy(fct);
-      /* 自適應畫質：連續渲染（拖曳/旋轉）多數幀>45ms就降一級，逐級降像素比，
-         保證手機拖得動，不整個卡住；靜止不渲染時不取樣，不誤降 */
-      if(lastFrameRenderT&&now-lastFrameRenderT<250){
-        frameQCount++;if(now-lastFrameRenderT>45)frameQSlow++;
-        if(frameQCount>=30){
-          if(frameQSlow>frameQCount*0.5&&frameQLevel<3){
-            frameQLevel++;
-            /* 只降像素比：關陰影會觸發全部材質shader重編譯，反而凍結更久 */
-            frameRenderer.setPixelRatio(Math.max(0.65,frameRenderer.getPixelRatio()*0.8));
-            lastFrameW=0;lastFrameH=0;resizeFrame();
+      /* 自適應降載：只在鏡頭持續移動（拖曳/旋轉/動畫）時取樣幀距，
+         多數幀>34ms才降一級；降級動作（改像素比+resize）一律等
+         放手後才執行、兩級至少間隔1.5秒，拖曳中絕不凍結。
+         階梯：像素比→0.85→0.72→0.6→關其餘標籤（高程/棟名固定標籤保留） */
+      if((camMoved||frameTween||frameControls.autoRotate)&&
+         lastFrameRenderT&&now-lastFrameRenderT<250){
+        frameQCount++;if(now-lastFrameRenderT>34)frameQSlow++;
+        if(frameQCount>=45){
+          if(frameQSlow>frameQCount*0.5&&frameQLevel<4&&
+             !framePointerDown&&now-frameQLastDrop>1500){
+            frameQLevel++;frameQLastDrop=now;
+            if(frameQLevel<=3){
+              /* 只降像素比：關陰影會觸發全部材質shader重編譯，反而凍結更久 */
+              frameRenderer.setPixelRatio(Math.max(0.6,frameRenderer.getPixelRatio()*0.85));
+              lastFrameW=0;lastFrameH=0;resizeFrame();
+            }else if(frameShowLabel){
+              frameShowLabel=false;syncFrameToggleBtns();applyFrameVisibility();
+            }
           }
           frameQCount=0;frameQSlow=0;
         }
