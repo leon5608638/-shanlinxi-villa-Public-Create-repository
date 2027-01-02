@@ -990,11 +990,13 @@ function fillBeams(keepId){
 
 /* ===== 3D ===== */
 var view=document.getElementById('view');
-/* 解析度恢復（2027-01-02 Yi：感覺解析度變差，不要降像素比）：
-   手機/桌機一律像素比上限2.0＋抗鋸齒，不再因小螢幕降解析度 */
+/* 解析度恢復高解析（2027-01-02 Yi：樑筋小3D剛進去糊糊的）：
+   小3D場景輕，像素比用裝置原生值（iPhone=3），不再壓到2；
+   細鋼筋線與標籤字才不會被放大糊掉。結構3D大場景維持原設定不動 */
+function viewPixelRatio(){return Math.min(window.devicePixelRatio||1,3);}
 var renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,stencil:false,
   powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.setPixelRatio(viewPixelRatio());
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap; /* 恢復原設定（2027-01-02 Yi：順暢降載全改回） */
 renderer.shadowMap.autoUpdate=false; /* 陰影只在場景變動時重算，旋轉拖曳不再每幀跑陰影 */
@@ -1008,7 +1010,8 @@ renderer.domElement.addEventListener('webglcontextlost',function(e){
   if(ext)setTimeout(function(){try{ext.restoreContext();}catch(err){}},600);
 });
 renderer.domElement.addEventListener('webglcontextrestored',function(){
-  viewDirty=true;viewShadowDirty=true;lastCamPos.set(1e9,0,0);resize();
+  viewDirty=true;viewShadowDirty=true;lastCamPos.set(1e9,0,0);
+  lastViewW=0;lastViewH=0;resize(); /* context回復後強制以原生像素比重配緩衝 */
 });
 renderer.domElement.addEventListener('pointerdown',function(){tween=null;}); /* 使用者一拖就取消視角動畫，不跟手指搶鏡頭 */
 
@@ -1159,22 +1162,22 @@ function tagPart(o,id,name){
 }
 function textSprite(text,color,scale,opts){ /* opts:{bg,fg,lw} 地標高程標籤專用醒目配色 */
   if(suppressTextSprites)return new THREE.Object3D();
-  var fs=54,pad=26;
+  var fs=108,pad=52; /* 貼圖2倍解析度：高像素比螢幕上標籤字不糊（sprite世界尺寸不變） */
   var c=document.createElement('canvas');var g=c.getContext('2d');
   g.font='700 '+fs+'px "PingFang TC","Microsoft JhengHei",sans-serif';
   c.width=Math.ceil(g.measureText(text).width)+pad*2;c.height=fs+pad*1.5;
   g=c.getContext('2d');
   g.fillStyle=(opts&&opts.bg)||'rgba(10,15,22,0.82)';
-  var r=18;g.beginPath();
+  var r=36;g.beginPath();
   g.moveTo(r,2);g.lineTo(c.width-r,2);g.quadraticCurveTo(c.width-2,2,c.width-2,r);
   g.lineTo(c.width-2,c.height-r);g.quadraticCurveTo(c.width-2,c.height-2,c.width-r,c.height-2);
   g.lineTo(r,c.height-2);g.quadraticCurveTo(2,c.height-2,2,c.height-r);
   g.lineTo(2,r);g.quadraticCurveTo(2,2,r,2);g.closePath();g.fill();
-  g.strokeStyle=color;g.lineWidth=(opts&&opts.lw)||3;g.stroke();
+  g.strokeStyle=color;g.lineWidth=((opts&&opts.lw)||3)*2;g.stroke();
   g.font='700 '+fs+'px "PingFang TC","Microsoft JhengHei",sans-serif';
   g.fillStyle=(opts&&opts.fg)||'#f2f7fc';g.textAlign='center';g.textBaseline='middle';
   g.fillText(text,c.width/2,c.height/2+2);
-  var tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
+  var tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
   var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
   var h=scale||0.28;sp.scale.set(h*c.width/c.height,h,1);sp.renderOrder=20;
   sp.userData.labelText=text;
@@ -2723,11 +2726,19 @@ var viewDirty=true,lastCamPos=new THREE.Vector3(1e9,0,0),lastCamTarget=new THREE
   document.addEventListener(ev,function(){viewDirty=true;viewShadowDirty=true;},{passive:true,capture:true});});
 ['visibilitychange','pageshow','orientationchange'].forEach(function(ev){
   document.addEventListener(ev,function(){viewDirty=true;});});
+var lastViewW=0,lastViewH=0,lastViewPR=0,lastViewAutoResize=0,viewPointerDown=false;
+renderer.domElement.addEventListener('pointerdown',function(){viewPointerDown=true;});
+['pointerup','pointercancel'].forEach(function(ev){
+  window.addEventListener(ev,function(){viewPointerDown=false;lastViewAutoResize=0;});});
 function resize(){
   var w=view.clientWidth,h=view.clientHeight;
   if(!w||!h)return;
-  renderer.setSize(w,h);
+  var pr=viewPixelRatio();
   camera.aspect=w/h;camera.updateProjectionMatrix();
+  if(w===lastViewW&&h===lastViewH&&pr===lastViewPR){viewDirty=true;return;}
+  lastViewW=w;lastViewH=h;lastViewPR=pr;
+  renderer.setPixelRatio(pr); /* 進分頁/版面安定後重套原生像素比，避免舊低解析緩衝被拉大顯示 */
+  renderer.setSize(w,h);
   viewDirty=true;viewShadowDirty=true; /* setSize清空canvas，下一幀重繪 */
 }
 window.addEventListener('resize',resize);
@@ -12825,6 +12836,12 @@ function switchTab(which){
     fillBeams(beamState.beam);beamState.beam=beamSel.value;
     selectBeam();resize();
   }
+  if(!frameActive&&view.style.display!=='none'){
+    /* 剛進小3D分頁就高解析：下一幀與版面安定後各校正一次
+       （尺寸/像素比沒變時resize()直接跳過，不重配緩衝、不閃爍） */
+    requestAnimationFrame(resize);
+    setTimeout(resize,250);
+  }
 }
 document.getElementById('planModeBeam').addEventListener('click',function(){
   frameState.mode='beam';drawPlan();renderFramePanel();});
@@ -13417,6 +13434,11 @@ function animate(now){
     if(t>=1)tween=null;
   }
   if(!frameActive&&view.clientWidth>0){ /* 無3D分頁(view隱藏)不重繪 */
+    /* 解析度自我修復：進頁/工具列收合/轉向後容器尺寸與canvas不一致時，
+       立即以原生像素比重配緩衝，不等使用者拖曳才變清楚；拖曳中不resize防凍結 */
+    if((view.clientWidth!==lastViewW||view.clientHeight!==lastViewH||
+        viewPixelRatio()!==lastViewPR)&&!viewPointerDown&&
+       now-lastViewAutoResize>300){lastViewAutoResize=now;resize();}
     controls.update();
     var cp=camera.position,ct=controls.target;
     if(viewDirty||viewCamDirty||tween||controls.autoRotate||
