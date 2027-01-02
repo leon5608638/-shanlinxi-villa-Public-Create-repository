@@ -106,9 +106,6 @@
     table.tk.slopeTable td.slopeGrade{font-size:12.5px;white-space:normal}
   }
   /* 全區高程檢討：各層平面圖（白底圖面，可下載PDF/PNG） */
-  #xiaoboView{display:none;flex:1;overflow:auto;padding:14px;background:var(--panel);
-    padding-bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-  #xiaoboView h1{margin:0 0 4px;font-size:19px}
   #elevView{display:none;flex:1;overflow:auto;padding:14px;background:var(--panel);
     padding-bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   #elevView h1{margin:0 0 4px;font-size:19px}
@@ -418,7 +415,6 @@
       <button id="tabForm" role="tab" aria-selected="false" class="cat-doc">模板</button>
       <button id="tabRebar" role="tab" aria-selected="false" class="cat-doc">鋼筋</button>
       <button id="tabConc" role="tab" aria-selected="false" class="cat-doc">混凝土</button>
-      <button id="tabXiaobo" role="tab" aria-selected="false" class="cat-neutral">小博</button>
     </div>
     <div id="picker">
       <div class="fld">
@@ -624,9 +620,6 @@
       </div>
       <div id="ccTables"></div>
       <div id="ccNotes"></div>
-    </div>
-    <div id="xiaoboView">
-      <h1>小博</h1>
     </div>
     <div id="slopeView">
       <h1>車道斜率檢討（AA段／BB段）</h1>
@@ -12677,7 +12670,7 @@ function switchTab(which){
   frameActive=(which==='frame');
   if(frameActive)setFrameFullscreen(true);
   else{setFrameFullscreen(false);exitNativeFullscreen();}
-  [['tabSingle','single'],['tabColumn','column'],['tabWall','wall'],['tabSlab','slab'],['tabStair','stair'],['tabSteel','steel'],['tabPile','pile'],['tabRail','rail'],['tabRetain','retain'],['tabDw','dw'],['tabForm','form'],['tabConc','conc'],['tabSlope','slope'],['tabElev','elev'],['tabFrame','frame'],['tabRebar','rebar'],['tabXiaobo','xiaobo']].forEach(function(pair){
+  [['tabSingle','single'],['tabColumn','column'],['tabWall','wall'],['tabSlab','slab'],['tabStair','stair'],['tabSteel','steel'],['tabPile','pile'],['tabRail','rail'],['tabRetain','retain'],['tabDw','dw'],['tabForm','form'],['tabConc','conc'],['tabSlope','slope'],['tabElev','elev'],['tabFrame','frame'],['tabRebar','rebar']].forEach(function(pair){
     var elx=document.getElementById(pair[0]);
     var on=pair[1]==='rebar'?(which==='shop'||which==='takeoff'):which===pair[1];
     elx.classList.toggle('on',on);
@@ -12698,23 +12691,22 @@ function switchTab(which){
   document.getElementById('stirBtn').textContent=which==='retain'?'分布筋D13':'箍筋';
   document.getElementById('waistBtn').textContent=which==='retain'?'主筋':'腰筋';
   document.getElementById('devBtn').textContent=which==='retain'?'洩水孔':'延伸／搭接';
-  view.style.display=(frameActive||which==='takeoff'||which==='shop'||which==='dw'||which==='form'||which==='conc'||which==='slope'||which==='elev'||which==='xiaobo')?'none':'';
-  document.getElementById('controls').style.display=(frameActive||which==='takeoff'||which==='shop'||which==='dw'||which==='form'||which==='conc'||which==='slope'||which==='elev'||which==='xiaobo')?'none':'';
+  view.style.display=(frameActive||which==='takeoff'||which==='shop'||which==='dw'||which==='form'||which==='conc'||which==='slope'||which==='elev')?'none':'';
+  document.getElementById('controls').style.display=(frameActive||which==='takeoff'||which==='shop'||which==='dw'||which==='form'||which==='conc'||which==='slope'||which==='elev')?'none':'';
   document.getElementById('takeoffView').style.display=which==='takeoff'?'block':'none';
   document.getElementById('dwView').style.display=which==='dw'?'block':'none';
   document.getElementById('formView').style.display=which==='form'?'block':'none';
   document.getElementById('concView').style.display=which==='conc'?'block':'none';
   document.getElementById('slopeView').style.display=which==='slope'?'block':'none';
   document.getElementById('elevView').style.display=which==='elev'?'block':'none';
-  document.getElementById('xiaoboView').style.display=which==='xiaobo'?'block':'none';
   document.getElementById('rebarBar').style.display=(which==='shop'||which==='takeoff')?'flex':'none';
   document.getElementById('rebarShopBtn').classList.toggle('on',which==='shop');
   document.getElementById('rebarShopBtn').setAttribute('aria-pressed',String(which==='shop'));
   document.getElementById('rebarTkBtn').classList.toggle('on',which==='takeoff');
   document.getElementById('rebarTkBtn').setAttribute('aria-pressed',String(which==='takeoff'));
   document.getElementById('shopView').style.display=which==='shop'?'block':'none';
-  document.getElementById('panel').style.display=(which==='shop'||which==='dw'||which==='form'||which==='conc'||which==='slope'||which==='elev'||which==='xiaobo')?'none':'';
-  document.getElementById('picker').style.display=(which==='takeoff'||which==='shop'||which==='dw'||which==='form'||which==='conc'||which==='slope'||which==='elev'||which==='xiaobo')?'none':'';
+  document.getElementById('panel').style.display=(which==='shop'||which==='dw'||which==='form'||which==='conc'||which==='slope'||which==='elev')?'none':'';
+  document.getElementById('picker').style.display=(which==='takeoff'||which==='shop'||which==='dw'||which==='form'||which==='conc'||which==='slope'||which==='elev')?'none':'';
   frameView.style.display=frameActive?'block':'none';
   document.getElementById('frameSearch').style.display=frameActive?'block':'none';
   if(frameActive)renderFrameSearch();
@@ -12747,8 +12739,6 @@ function switchTab(which){
     renderSlope();
   }else if(which==='elev'){
     renderElev();
-  }else if(which==='xiaobo'){
-    /* 小博分頁：先空白（2027-01-02 Yi指定新增，內容待定） */
   }else if(which==='column'){
     cur.floor=colState.floor;floorSel.value=cur.floor;curCol=colState.col;
     fillCols();colState.col=curCol;buildColumn();resize();setView('iso');
@@ -12797,7 +12787,6 @@ document.getElementById('tabRetain').addEventListener('click',function(){switchT
 document.getElementById('tabDw').addEventListener('click',function(){switchTab('dw');});
 document.getElementById('tabForm').addEventListener('click',function(){switchTab('form');});
 document.getElementById('tabConc').addEventListener('click',function(){switchTab('conc');});
-document.getElementById('tabXiaobo').addEventListener('click',function(){switchTab('xiaobo');});
 document.getElementById('tabSlope').addEventListener('click',function(){switchTab('slope');});
 document.getElementById('tabElev').addEventListener('click',function(){switchTab('elev');});
 document.getElementById('tabStair').addEventListener('click',function(){switchTab('stair');});
