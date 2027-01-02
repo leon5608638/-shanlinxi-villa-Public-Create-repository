@@ -164,13 +164,15 @@
   table.tk tr.tot td{background:#3a2a10;font-weight:800;font-size:15px}
   .tkWrap{overflow-x:auto}
   #frameView{position:relative;flex:1;min-height:420px;overflow:hidden;display:none;
-    background:radial-gradient(120% 90% at 50% 30%,#16202e 0%,#0a0e13 70%)}
+    background:radial-gradient(120% 90% at 50% 30%,#16202e 0%,#0a0e13 70%);
+    touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
   #frameView canvas{display:block;touch-action:none}
   #frameControls{display:none;flex-wrap:wrap;gap:8px 14px;align-items:center;
     padding:10px 14px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     background:var(--panel);border-top:1px solid var(--line)}
   #view{position:relative;flex:1;min-height:420px;overflow:hidden;
-    background:radial-gradient(120% 90% at 50% 30%,#16202e 0%,#0a0e13 70%)}
+    background:radial-gradient(120% 90% at 50% 30%,#16202e 0%,#0a0e13 70%);
+    touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
   #view canvas{display:block;touch-action:none}
   #bootLoad{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;
     color:var(--muted);font-size:14px;pointer-events:none}
@@ -340,8 +342,8 @@
   body.frame-full #picker label,body.frame-full #count{display:none}
   body.frame-full #picker select{background-color:rgba(22,29,40,.88);max-width:42vw}
   body.frame-full #frameFsBar{display:flex;gap:8px;position:absolute;z-index:20;
-    top:calc(10px + env(safe-area-inset-top,0px));right:12px}
-  #frameFsBar button{background:rgba(22,29,40,.88);min-height:42px}
+    top:calc(10px + env(safe-area-inset-top,0px));right:12px;pointer-events:none}
+  #frameFsBar button{background:rgba(22,29,40,.88);min-height:42px;pointer-events:auto}
   /* 外觀材質展示模式：3D直接換上各部位真實外觀（依0519風格圖） */
   #frameView.mat-on{background:linear-gradient(180deg,#8fc3e8 0%,#c3dcee 42%,#e6eedd 78%,#d8e2c8 100%)}
   #frameView.mat-on #frameTitle{color:#17301f;text-shadow:0 1px 8px rgba(255,255,255,.75)}
@@ -370,10 +372,10 @@
   #partDetail .spec th{width:30%}
   /* 3D量測（右側）：點兩點顯示水平距/高差/斜距 */
   #measureBar{position:absolute;z-index:21;right:12px;
-    top:calc(64px + env(safe-area-inset-top,0px));
+    top:calc(64px + env(safe-area-inset-top,0px));pointer-events:none;
     display:flex;flex-direction:column;gap:8px;align-items:flex-end;max-width:min(300px,calc(100vw - 24px))}
   #measureBar .mBtns{display:flex;gap:8px}
-  #measureBar button{background:rgba(22,29,40,.9);min-height:42px}
+  #measureBar button{background:rgba(22,29,40,.9);min-height:42px;pointer-events:auto}
   #measureBtn.on{background:#4a2f10;border-color:#f5a623;color:#ffe1a8;font-weight:800}
   #measureRead{display:none;background:rgba(13,18,26,.94);border:1px solid #f5a623;
     border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.65;color:var(--ink);
@@ -660,6 +662,7 @@
         <button data-elevfloor="3F" aria-pressed="false">3F</button>
         <button data-elevfloor="4F" aria-pressed="false">4F・屋頂</button>
         <button data-elevfloor="all" class="on" aria-pressed="true">全部樓層</button>
+        <button id="elevSpecialBtn" aria-pressed="false">特殊點位（控制高程）</button>
         <button id="elevPdfAllBtn">下載 PDF（全部樓層）</button>
       </div>
       <div id="elevCards" class="fmCards"></div>
@@ -1035,6 +1038,7 @@ var scene=new THREE.Scene();
 scene.fog=new THREE.Fog(0x0a0e13,16,32);
 var camera=new THREE.PerspectiveCamera(42,1,0.1,80);
 var controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.addEventListener('change',function(){viewDirty=true;}); /* 鏡頭一動就重繪，拖曳不被按需重繪擋住 */
 controls.enableDamping=true; controls.dampingFactor=0.08;
 controls.minDistance=1.4; controls.maxDistance=24;
 controls.autoRotateSpeed=1.1;
@@ -1061,7 +1065,7 @@ function steel(hex,rough){return new THREE.MeshStandardMaterial({
 var EXTRA_HEX=0xff2e88; /* 加鐵（加強筋）專用亮粉紅，與通長主筋／繫筋紅區分 */
 var MAT={top:steel(0x35d0ff),bot:steel(0xffd23f),extra:steel(EXTRA_HEX),
   waist:steel(0x5ee38d,0.45),stir:steel(0xa78bfa,0.45)};
-var concMat=new THREE.MeshPhysicalMaterial({color:0x9db2c6,roughness:0.85,metalness:0,
+var concMat=new THREE.MeshStandardMaterial({color:0x9db2c6,roughness:0.85,metalness:0,
   transparent:true,opacity:0.16,depthWrite:false,side:THREE.DoubleSide});
 var edgeMat=new THREE.LineBasicMaterial({color:0xa9c2da,transparent:true,opacity:0.85});
 
@@ -1482,7 +1486,7 @@ function buildBeam(b){
   [-L/2-0.34,L/2+0.34].forEach(function(cx){
     var colH2=D+1.5;
     var body=new THREE.Mesh(new THREE.BoxGeometry(0.65,colH2,0.60),
-      new THREE.MeshPhysicalMaterial({color:0xc94fb8,roughness:0.65,transparent:true,opacity:0.22,depthWrite:false}));
+      new THREE.MeshStandardMaterial({color:0xc94fb8,roughness:0.65,transparent:true,opacity:0.22,depthWrite:false}));
     body.position.set(cx,D/2,0);endColGroup.add(body);
     var hw2=0.65/2-0.055,hd2=0.60/2-0.055;
     for(var i=0;i<14;i++){
@@ -2843,7 +2847,7 @@ function buildColumn(){
   var W=base[0]/100,Dp=base[1]/100;
   if(src){ /* SC1 SRC柱（B棟1F鋼構柱）：混凝土650x600半透明包H-350x350x12x19型鋼芯，
        柱底鈑PL25+4-M32錨栓，STUD 19φx115/76@150（S5.01）；混凝土固定半透明讓型鋼看得到 */
-    var srcConcMat=new THREE.MeshPhysicalMaterial({color:0x9db2c6,roughness:0.85,metalness:0,
+    var srcConcMat=new THREE.MeshStandardMaterial({color:0x9db2c6,roughness:0.85,metalness:0,
       transparent:true,opacity:0.18,depthWrite:false,side:THREE.DoubleSide});
     concrete=new THREE.Mesh(new THREE.BoxGeometry(W,H,Dp),srcConcMat);
     concrete.position.y=H/2;concrete.renderOrder=5;beamGroup.add(concrete);
@@ -2884,7 +2888,7 @@ function buildColumn(){
   /* 2FL版（FG柱上端版面，H=3.6m）：收頭柱彎鉤錨入版內，續接柱主筋穿版錯開續接 */
   var slabW=Math.max(W,Dp)+1.15;
   var slab=new THREE.Mesh(new THREE.BoxGeometry(slabW,0.15,slabW),
-    new THREE.MeshPhysicalMaterial({color:0x7fb6c9,roughness:0.8,transparent:true,opacity:0.30,depthWrite:false}));
+    new THREE.MeshStandardMaterial({color:0x7fb6c9,roughness:0.8,transparent:true,opacity:0.30,depthWrite:false}));
   slab.position.y=(cur.floor==='A2'?0.075:H-0.075);slab.renderOrder=4;beamGroup.add(slab);
   var slabEdge=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(slabW,0.15,slabW)),
     new THREE.LineBasicMaterial({color:0x7fb6c9,transparent:true,opacity:0.9}));
@@ -3915,7 +3919,7 @@ function buildDriveWall(type){
   var we=new THREE.LineSegments(new THREE.EdgesGeometry(wall.geometry),
     new THREE.LineBasicMaterial({color:wc.h}));we.position.copy(wall.position);grp.add(we);
   var slab=new THREE.Mesh(new THREE.BoxGeometry(L,0.60,1.6),
-    new THREE.MeshPhysicalMaterial({color:0x8fa3b8,roughness:0.85,transparent:true,opacity:0.45,depthWrite:false}));
+    new THREE.MeshStandardMaterial({color:0x8fa3b8,roughness:0.85,transparent:true,opacity:0.45,depthWrite:false}));
   slab.position.set(0,-0.30,0.70);grp.add(slab);
   var pc=new THREE.Mesh(new THREE.BoxGeometry(L,0.05,1.7),
     new THREE.MeshStandardMaterial({color:0x9ca3af,roughness:0.95}));
@@ -3975,7 +3979,7 @@ function buildDriveSlabSingle(){
   var slope=Math.atan2(3.0,21.10);
   var grp=new THREE.Group();grp.rotation.z=slope;grp.position.y=0.1;beamGroup.add(grp);
   concrete=new THREE.Mesh(new THREE.BoxGeometry(L,T,W),
-    new THREE.MeshPhysicalMaterial({color:0x8fa3b8,roughness:0.85,transparent:true,opacity:0.5,depthWrite:false}));
+    new THREE.MeshStandardMaterial({color:0x8fa3b8,roughness:0.85,transparent:true,opacity:0.5,depthWrite:false}));
   concrete.position.set(0,-0.30,0);grp.add(concrete);
   edges=new THREE.LineSegments(new THREE.EdgesGeometry(concrete.geometry),
     new THREE.LineBasicMaterial({color:0x7dd3fc}));
@@ -4364,7 +4368,7 @@ function steelStairGroup(dir,railSide){
   dir=dir||1;railSide=railSide||1;
   var g=new THREE.Group();
   var matTread=steel(0x38bdf8,0.45),matSide=steel(0x1d6fb8,0.4),matRail=steel(0xe2e8f0,0.35);
-  var matMesh=new THREE.MeshPhysicalMaterial({color:0x334155,roughness:0.6,metalness:0.4,transparent:true,opacity:0.38,depthWrite:false,side:THREE.DoubleSide}); /* 網欄面板（A3.01外梯網欄形式示意） */
+  var matMesh=new THREE.MeshStandardMaterial({color:0x334155,roughness:0.6,metalness:0.4,transparent:true,opacity:0.38,depthWrite:false,side:THREE.DoubleSide}); /* 網欄面板（A3.01外梯網欄形式示意） */
   function bx(sx,sy,sz,mat,x,y,z,rz){
     var m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);
     m.position.set(dir*x,y,railSide*z);if(rz)m.rotation.z=dir*rz;m.castShadow=true;g.add(m);return m;}
@@ -4741,7 +4745,7 @@ function buildSteel(){
   var matMain=steel(m.kind==='col'?0xff5a3c:(m.rigid?0xffa31a:0xffd23f),0.38);
   var matPlate=steel(0xf1f5f9,0.3),matStud=steel(0xffe600,0.35);
   matStud.emissive=new THREE.Color(0xffe600);matStud.emissiveIntensity=0.4;
-  var matDeck=new THREE.MeshPhysicalMaterial({color:0x94a3b8,roughness:0.7,metalness:0.35,
+  var matDeck=new THREE.MeshStandardMaterial({color:0x94a3b8,roughness:0.7,metalness:0.35,
     transparent:true,opacity:0.4,depthWrite:false,side:THREE.DoubleSide});
   function bx(w,h,d,mat,x,y,z,parent){
     var q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
@@ -4818,7 +4822,7 @@ function buildSteel(){
     bl.position.set(B/2+1.0,stubY+(isSpc?0.30:(isRoofCol?-0.78:0.34)),0);labelGroup.add(bl);
     if(isSrc1F){ /* B棟1F SRC：混凝土650x600半透明包H-350型鋼芯＋14-#8＋#4@100＋STUD＋底鈑，2F純鋼段接上 */
       var srcConc=new THREE.Mesh(new THREE.BoxGeometry(0.65,hgt,0.60),
-        new THREE.MeshPhysicalMaterial({color:0x9db2c6,roughness:0.85,transparent:true,opacity:0.18,depthWrite:false,side:THREE.DoubleSide}));
+        new THREE.MeshStandardMaterial({color:0x9db2c6,roughness:0.85,transparent:true,opacity:0.18,depthWrite:false,side:THREE.DoubleSide}));
       srcConc.position.set(0,hgt/2,0);srcConc.renderOrder=5;beamGroup.add(srcConc);
       var srcEdge=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(0.65,hgt,0.60)),
         new THREE.LineBasicMaterial({color:0xa9c2da,transparent:true,opacity:0.9}));
@@ -4856,7 +4860,7 @@ function buildSteel(){
     }
     if(isPlat){ /* 平台角柱柱腳：底鈑＋RC柱墩50x50＋獨立基礎110x110x40（示意待確認） */
       bx(0.40,0.04,0.40,matPlate,0,0.02,0,devGroup);
-      var pedMat2=new THREE.MeshPhysicalMaterial({color:0x9db2c6,roughness:0.85,transparent:true,opacity:0.45,depthWrite:false});
+      var pedMat2=new THREE.MeshStandardMaterial({color:0x9db2c6,roughness:0.85,transparent:true,opacity:0.45,depthWrite:false});
       bx(0.50,0.62,0.50,pedMat2,0,-0.31,0,devGroup);
       bx(1.10,0.40,1.10,pedMat2,0,-0.82,0,devGroup);
       var pl2=textSprite('底鈑＋RC柱墩50×50＋獨立基礎110×110×40（示意）','#9db2c6',0.28);
@@ -4880,7 +4884,7 @@ function buildSteel(){
     }
     if(curSteel==='SC2'){ /* 柱底鈑+錨栓+基座 */
       bx(0.5,0.024,0.5,matPlate,0,0.012,0,devGroup);
-      bx(0.62,0.30,0.62,new THREE.MeshPhysicalMaterial({color:0x9db2c6,roughness:0.85,
+      bx(0.62,0.30,0.62,new THREE.MeshStandardMaterial({color:0x9db2c6,roughness:0.85,
         transparent:true,opacity:0.35,depthWrite:false}),0,-0.15,0,devGroup);
       [[-0.15,-0.15],[0.15,-0.15],[-0.15,0.15],[0.15,0.15]].forEach(function(q){
         var a=new THREE.Mesh(new THREE.CylinderGeometry(0.014,0.014,0.34,8),matPlate);
@@ -4894,7 +4898,7 @@ function buildSteel(){
       pl.position.set(-1.05,hgt-0.72,0);labelGroup.add(pl);
     }
     if(curSteel==='A-SC1-2F'||curSteel==='B-SC1-2F'){ /* RC交界預留：2FL/RC頂版面預埋定位版PL25+4-M32錨栓 */
-      bx(1.15,0.18,1.15,new THREE.MeshPhysicalMaterial({color:0x9db2c6,roughness:0.85,
+      bx(1.15,0.18,1.15,new THREE.MeshStandardMaterial({color:0x9db2c6,roughness:0.85,
         transparent:true,opacity:0.4,depthWrite:false}),0,-0.09,0,devGroup);
       bx(0.55,0.025,0.55,matPlate,0,0.013,0,devGroup);
       [[-0.19,-0.19],[0.19,-0.19],[-0.19,0.19],[0.19,0.19]].forEach(function(off){
@@ -5102,6 +5106,7 @@ var frameShowWall=true,frameShowSlab=true,frameWallGroup=null,frameSlabGroup=nul
 /* 整體結構樓層開關：A棟1~4F、B棟1~3F（屋頂併入最高層）逐層顯示/隱藏；
    每個3D物件以 userData.ff 標所屬樓層，applyFrameVisibility 統一判定 */
 var frameDirty=true,lastFrameCamPos=null,lastFrameTarget=null,lastFrameW=0,lastFrameH=0,lastFrameAutoResize=0;
+var frameQLevel=0,frameQCount=0,frameQSlow=0,lastFrameRenderT=0,frameBuilding=false; /* 自適應畫質：拖曳持續掉幀就自動降像素比，不卡住 */
 var frameFloorShow={A1:true,A2:true,A3:true,A4:true,B1:true,B2:true,B3:true};
 function ffOfFloor(floor){return floor==='AF'?'A1':floor==='BF'?'B1':floor;} /* AF->A1 A2/A3/A4同名 BF->B1 */
 var frameShowPile=true,framePileGroup=null;
@@ -5746,14 +5751,15 @@ function initFrame(){
      陰影解析度減輕GPU負荷，避免WebGL context遺失；context遺失時
      攔截並在回復後自動重繪，不再停在黑畫面 */
   var smallScreen=Math.min(window.innerWidth||9999,window.innerHeight||9999)<700;
-  frameRenderer=new THREE.WebGLRenderer({antialias:true,alpha:true,
+  frameRenderer=new THREE.WebGLRenderer({antialias:true,alpha:false,
     powerPreference:'high-performance'});
-  frameRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,smallScreen?1.5:2));
+  frameRenderer.setClearColor(0x0a0e13,1); /* 不透明畫布免全螢幕合成，手機拖曳更順 */
+  frameRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,smallScreen?1:2)); /* 手機1.0優先拖得動，掉幀再自動往下降 */
   frameRenderer.outputColorSpace=THREE.SRGBColorSpace;
   frameRenderer.toneMapping=THREE.ACESFilmicToneMapping;
   frameRenderer.toneMappingExposure=1.12;
   frameRenderer.shadowMap.enabled=true;
-  frameRenderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  frameRenderer.shadowMap.type=THREE.PCFShadowMap; /* PCF比PCFSoft省手機GPU，拖曳不卡 */
   frameRenderer.shadowMap.autoUpdate=false; /* 陰影只在場景變動(frameDirty)時重算，旋轉拖曳更順 */
   frameView.appendChild(frameRenderer.domElement);
   frameRenderer.domElement.addEventListener('webglcontextlost',function(e){
@@ -5769,6 +5775,7 @@ function initFrame(){
   frameScene.fog=new THREE.Fog(0x0a0e13,170,460);
   frameCamera=new THREE.PerspectiveCamera(42,1,0.1,700);
   frameControls=new THREE.OrbitControls(frameCamera,frameRenderer.domElement);
+  frameControls.addEventListener('change',function(){frameDirty=true;}); /* 鏡頭一動就重繪，旋轉拖曳保證有反應 */
   frameControls.enableDamping=true;frameControls.dampingFactor=0.08;
   frameControls.minDistance=4;frameControls.maxDistance=320;
   frameControls.autoRotateSpeed=1.0;
@@ -6245,7 +6252,7 @@ function buildPile(){
     if(i===0)shape.moveTo(X,Z);else shape.lineTo(X,Z);});
   shape.closePath();
   var ghost=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:1.1,bevelEnabled:false}),
-    new THREE.MeshPhysicalMaterial({color:0x7fb6c9,roughness:0.85,transparent:true,opacity:0.13,depthWrite:false}));
+    new THREE.MeshStandardMaterial({color:0x7fb6c9,roughness:0.85,transparent:true,opacity:0.13,depthWrite:false}));
   ghost.rotation.x=Math.PI/2;ghost.position.y=1.1;beamGroup.add(ghost);
   var wl=textSprite('A棟結構體（外牆輪廓）','#a9c2da',0.34);
   wl.position.set(px(300),1.55,pz(330));labelGroup.add(wl);
@@ -6253,13 +6260,13 @@ function buildPile(){
     var m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,depth,14),mat);
     m.position.set(px(x),topY-depth/2,pz(y));m.castShadow=true;beamGroup.add(m);}
   if(showNew){
-    var matNew=new THREE.MeshPhysicalMaterial({color:0xf59e0b,roughness:0.65,transparent:true,opacity:0.9});
+    var matNew=new THREE.MeshStandardMaterial({color:0xf59e0b,roughness:0.65,transparent:true,opacity:0.9});
     for(var i=0;i<44;i++)pileCyl(58+i*11.35,568,0.11,matNew,3.0,0.55);
     for(var j=0;j<10;j++)pileCyl(42,568-j*11.35,0.11,matNew,3.0,0.55);
     [[52,568,552,568],[42,574,42,460]].forEach(function(c){
       var ln=Math.hypot(px(c[2])-px(c[0]),pz(c[3])-pz(c[1]));
       var cap=new THREE.Mesh(new THREE.BoxGeometry(ln,0.16,0.16),
-        new THREE.MeshPhysicalMaterial({color:0xd97706,roughness:0.8,transparent:true,opacity:0.95}));
+        new THREE.MeshStandardMaterial({color:0xd97706,roughness:0.8,transparent:true,opacity:0.95}));
       cap.position.set((px(c[0])+px(c[2]))/2,0.63,(pz(c[1])+pz(c[3]))/2);
       cap.rotation.y=-Math.atan2(pz(c[3])-pz(c[1]),px(c[2])-px(c[0]));beamGroup.add(cap);});
     var ln2=textSprite('新設 D60@60 共54支 樁長12m含帽樑60×60 開挖深370 樁底EL1649.80 入岩≥180 不設地錨','#fbbf24',0.34);
@@ -6267,7 +6274,7 @@ function buildPile(){
   if(showOld){
     for(var k=1;k<=62;k++){var op=oldPilePlan(k);
       var col=(k>=12&&k<=15)?0xf87171:(k>=32?0x4ade80:0x94a3b8);
-      pileCyl(op[0],op[1],0.10,new THREE.MeshPhysicalMaterial({color:col,roughness:0.7,
+      pileCyl(op[0],op[1],0.10,new THREE.MeshStandardMaterial({color:col,roughness:0.7,
         transparent:true,opacity:0.9}),3.25,0.8-0.55*(k-1)/61);}
     /* 地錨詳圖（排樁分頁同步）：橫樑南橘EL1662.4/北青EL1661.4＋繫樑綠＋錨座黃 */
     buildAnchorDetail(beamGroup,px,pz,0.25,function(n){return n<=34?0.45:0.2;},
@@ -6280,7 +6287,7 @@ function buildPile(){
     var o13p=oldPilePlan(13);lr.position.set(px(o13p[0])+1.3,0.5,pz(o13p[1]));labelGroup.add(lr);}
   if(showRail){
     /* S1.01鋼軌樁＋紅檜保留樹（左上）：樁長9m以0.25比例示意，樁頂約EL1661.04 */
-    var matRail=new THREE.MeshPhysicalMaterial({color:0xef4444,roughness:0.45,metalness:0.55,transparent:true,opacity:0.95});
+    var matRail=new THREE.MeshStandardMaterial({color:0xef4444,roughness:0.45,metalness:0.55,transparent:true,opacity:0.95});
     var railGeo1=railPileGeo(2.25,0.00042); /* JIS斷面（略放大以利辨識） */
     var railAng1=-Math.atan2(pz(RAIL101_B[1])-pz(RAIL101_A[1]),px(RAIL101_B[0])-px(RAIL101_A[0]));
     rail101Plan().forEach(function(pt){
@@ -6383,7 +6390,7 @@ function buildRail(){
   var dl=textSprite('最終開挖面 +1656.6（開挖深440）','#f3d9ae',0.42);
   dl.position.set(px(300),-1.9,pz(190));labelGroup.add(dl);
   /* 蓄水池北側外牆示意（距鋼軌樁0~330） */
-  var wallMat=new THREE.MeshPhysicalMaterial({color:0x7fb6c9,roughness:0.85,transparent:true,opacity:0.20,depthWrite:false});
+  var wallMat=new THREE.MeshStandardMaterial({color:0x7fb6c9,roughness:0.85,transparent:true,opacity:0.20,depthWrite:false});
   [[180,60,290,60],[180,60,180,160]].forEach(function(w){
     var wl2=Math.hypot(px(w[2])-px(w[0]),pz(w[3])-pz(w[1]));
     var wm=new THREE.Mesh(new THREE.BoxGeometry(wl2,2.6,0.18),wallMat);
@@ -6392,7 +6399,7 @@ function buildRail(){
   var wl3=textSprite('A棟外牆（蓄水池北側）','#a9c2da',0.4);
   wl3.position.set(px(250),0.55,pz(72));labelGroup.add(wl3);
   if(showRailP){
-    var matRail=new THREE.MeshPhysicalMaterial({color:0xef4444,roughness:0.42,metalness:0.6,transparent:true,opacity:0.97});
+    var matRail=new THREE.MeshStandardMaterial({color:0xef4444,roughness:0.42,metalness:0.6,transparent:true,opacity:0.97});
     var railGeo=railPileGeo(4.95,0.0011); /* L9.0m×0.55比例，JIS斷面略放大 */
     var railAng=-Math.atan2(pz(RAIL101_B[1])-pz(RAIL101_A[1]),px(RAIL101_B[0])-px(RAIL101_A[0]));
     rail101Plan().forEach(function(pt){
@@ -6899,9 +6906,9 @@ function buildSteelFrame(baseFloor,merge,plan,px,pz){
   var matBeam=new THREE.MeshStandardMaterial({color:0xffa31a,roughness:0.38,metalness:0.72});
   var matSmall=new THREE.MeshStandardMaterial({color:0xffd23f,roughness:0.42,metalness:0.65});
   var matPlate=new THREE.MeshStandardMaterial({color:0xf1f5f9,roughness:0.3,metalness:0.85});
-  var matDeck=new THREE.MeshPhysicalMaterial({color:0x94a3b8,roughness:0.7,metalness:0.35,
+  var matDeck=new THREE.MeshStandardMaterial({color:0x94a3b8,roughness:0.7,metalness:0.35,
     transparent:true,opacity:0.34,depthWrite:false,side:THREE.DoubleSide});
-  var matGlass=new THREE.MeshPhysicalMaterial({color:0x7dd3fc,roughness:0.15,metalness:0.1,
+  var matGlass=new THREE.MeshStandardMaterial({color:0x7dd3fc,roughness:0.15,metalness:0.1,
     transparent:true,opacity:0.35,depthWrite:false,side:THREE.DoubleSide});
   /* 外觀材質展示模式對照：鋼柱/鋼樑深色烤漆、DECK版面、山牆玻璃 */
   matCol.userData.matKind='steel';matBeam.userData.matKind='steel';
@@ -7100,7 +7107,7 @@ function buildSteelFrame(baseFloor,merge,plan,px,pz){
         box(0.10,0.10,z1-z0,matSmall,pxx,pyy+0.12,(z0+z1)/2);});});
     [x0,x1].forEach(function(ex){
       var dx=ridgeX-ex,dy2=vol.ridgeY-vol.eaveY,len=Math.hypot(dx,dy2);
-      var roofMat=new THREE.MeshPhysicalMaterial({color:0x64748b,roughness:0.6,metalness:0.4,
+      var roofMat=new THREE.MeshStandardMaterial({color:0x64748b,roughness:0.6,metalness:0.4,
           transparent:true,opacity:0.30,depthWrite:false,side:THREE.DoubleSide});
       roofMat.userData.matKind='roof';
       var roof=new THREE.Mesh(new THREE.BoxGeometry(len+0.5,0.04,(z1-z0)+0.8),roofMat);
@@ -7131,7 +7138,7 @@ function buildSteelFrame(baseFloor,merge,plan,px,pz){
           tube(xf,y0,zz,xb0,y0,zz);                /* 下檻方管延伸回屋面 */
           tube(xf,y1,zz,xb1,y1+0.32,zz);           /* 微斜頂邊方管延伸回屋面 */
           tube(xf,y0,zz,xb1,y1+0.32,zz);           /* 頰牆斜撐 */
-          var cheekMat=new THREE.MeshPhysicalMaterial({color:0x94a3b8,roughness:0.6,metalness:0.3,
+          var cheekMat=new THREE.MeshStandardMaterial({color:0x94a3b8,roughness:0.6,metalness:0.3,
               transparent:true,opacity:0.28,depthWrite:false,side:THREE.DoubleSide});
           cheekMat.userData.matKind='facadeDark';
           var cheek=new THREE.Mesh(new THREE.BoxGeometry(Math.abs(xf-xb0),dh,0.02),cheekMat);
@@ -7143,7 +7150,7 @@ function buildSteelFrame(baseFloor,merge,plan,px,pz){
         var paneMat=matGlass.clone();paneMat.userData.matKind='window';
         var pane=new THREE.Mesh(new THREE.BoxGeometry(0.02,dh-0.06,dw-0.06),paneMat);
         pane.position.set(xf,(y0+y1)/2,zc);pane.renderOrder=6;pane.userData.ff=curFF;g.add(pane);
-        var topMat=new THREE.MeshPhysicalMaterial({color:0x64748b,roughness:0.6,metalness:0.4,
+        var topMat=new THREE.MeshStandardMaterial({color:0x64748b,roughness:0.6,metalness:0.4,
             transparent:true,opacity:0.45,depthWrite:false,side:THREE.DoubleSide});
         topMat.userData.matKind='roof';
         var top=new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(xf-xb1,0.32),0.03,dw),topMat);
@@ -8180,7 +8187,7 @@ function buildRetainingWalls(){
      避免背面剔除看成薄片；依覆土面（底版底+weepG）切分上下段，
      結構模式上下同半透明看鋼筋，外觀材質展示模式上段清水模實體、
      下段（底版/PC/止滑榫/埋入段）半透明 */
-  var matConc=new THREE.MeshPhysicalMaterial({color:0xb9b4aa,roughness:0.85,transparent:true,opacity:0.38,depthWrite:false,side:THREE.DoubleSide}); /* 清水模混凝土色，地形以上段 */
+  var matConc=new THREE.MeshStandardMaterial({color:0xb9b4aa,roughness:0.85,transparent:true,opacity:0.38,depthWrite:false,side:THREE.DoubleSide}); /* 清水模混凝土色，地形以上段 */
   var matConcBelow=matConc.clone(); /* 地形以下段（結構模式同半透明） */
   var matPC=new THREE.MeshStandardMaterial({color:0x9ca3af,roughness:0.95,transparent:true,opacity:0.55,depthWrite:false,side:THREE.DoubleSide});
   matConc.userData.matKind='fairConcrete';
@@ -8499,7 +8506,7 @@ function buildBPlatform(){
   var g=new THREE.Group();
   var sx=Math.sin(0.14),sz=Math.cos(0.14); /* 南向 */
   var topY=0.15+COL_H+liftB(); /* 露台隨B棟抬高；平台鋼柱柱腳/基礎不動、柱身加長 */
-  var matDS1=new THREE.MeshPhysicalMaterial({color:0x2dd4bf,roughness:0.7,transparent:true,opacity:0.45,depthWrite:false});
+  var matDS1=new THREE.MeshStandardMaterial({color:0x2dd4bf,roughness:0.7,transparent:true,opacity:0.45,depthWrite:false});
   matDS1.userData.matKind='deckWood'; /* 露台外觀木平台面 */
   var edgeMat=new THREE.LineBasicMaterial({color:0x2dd4bf,transparent:true,opacity:0.95});
   var beamMat2=new THREE.MeshStandardMaterial({color:0xffa31a,roughness:0.38,metalness:0.72});
@@ -8600,12 +8607,12 @@ function buildBPlatform(){
 function buildBBalcony(){
   var g=new THREE.Group();
   var sx=Math.sin(0.14),sz=Math.cos(0.14),cosT=sz; /* 南向(sx,sz)；棟列向(cosT,-sx) */
-  var matDS1=new THREE.MeshPhysicalMaterial({color:0x0d9488,roughness:0.7,transparent:true,opacity:0.68,depthWrite:false});
+  var matDS1=new THREE.MeshStandardMaterial({color:0x0d9488,roughness:0.7,transparent:true,opacity:0.68,depthWrite:false});
   matDS1.userData.matKind='deckWood'; /* 陽台DS1版外觀木平台面（同露台） */
   var edgeMat=new THREE.LineBasicMaterial({color:0x5eead4,transparent:true,opacity:0.95});
   var beamMat=new THREE.MeshStandardMaterial({color:0xffa31a,roughness:0.38,metalness:0.72});
   beamMat.userData.matKind='steel';
-  var glassMat=new THREE.MeshPhysicalMaterial({color:0x9fd8ef,roughness:0.12,metalness:0.1,
+  var glassMat=new THREE.MeshStandardMaterial({color:0x9fd8ef,roughness:0.12,metalness:0.1,
     transparent:true,opacity:0.38,depthWrite:false,side:THREE.DoubleSide});
   glassMat.userData.matKind='glass'; /* 玻璃欄板（形式依A3.02，規格待補） */
   var railMat=new THREE.MeshStandardMaterial({color:0x334155,roughness:0.35,metalness:0.8});
@@ -8700,7 +8707,7 @@ function buildDrivewaySlab(){
   grp.position.set((x1+x2)/2,(y1+y2)/2,(z1+z2)/2);
   grp.rotation.y=-Math.atan2(dz,dx);g.add(grp);
   var slope=Math.atan2(y2-y1,len);
-  var matSlab=new THREE.MeshPhysicalMaterial({color:0x8fa3b8,roughness:0.85,transparent:true,opacity:0.55,depthWrite:false});
+  var matSlab=new THREE.MeshStandardMaterial({color:0x8fa3b8,roughness:0.85,transparent:true,opacity:0.55,depthWrite:false});
   matSlab.userData.matKind='concrete';
   var matPC2=new THREE.MeshStandardMaterial({color:0x9ca3af,roughness:0.95,transparent:true,opacity:0.6,depthWrite:false});
   matPC2.userData.matKind='concrete';
@@ -8801,7 +8808,7 @@ function buildDrivewaySlab(){
      外，其斷面均同鄰樑，主筋由鄰樑延伸，箍筋同鄰樑@15cm」，
      鄰樑為2F WB/B7（40x70），模型採40x70、上層4-#7由鄰樑
      延伸入建物錨定、下層3-#7、箍筋#4@15示意，待確認。 */
-  var matCB=new THREE.MeshPhysicalMaterial({color:0xf59e0b,roughness:0.8,
+  var matCB=new THREE.MeshStandardMaterial({color:0xf59e0b,roughness:0.8,
     transparent:true,opacity:0.75,depthWrite:false});
   matCB.userData.matKind='concrete';
   var cbLen=len/Math.cos(slope); /* 沿坡斜長21.31m，車道從頭到尾全長 */
@@ -8829,7 +8836,7 @@ function buildDrivewaySlab(){
     grp.add(new THREE.LineSegments(g2,new THREE.LineBasicMaterial({color:cfg[1],transparent:true,opacity:0.95})));});
   /* 坡道基礎底版（A4-4）：水平版位於回填土方下，頂EL1658.5(y=+0.10)、
      底約EL1657.65(y=-0.75，右端85尺寸判讀)，配筋未標示待確認（洋紅示意） */
-  var matBase=new THREE.MeshPhysicalMaterial({color:0xe879f9,roughness:0.85,
+  var matBase=new THREE.MeshStandardMaterial({color:0xe879f9,roughness:0.85,
     transparent:true,opacity:0.38,depthWrite:false});
   matBase.userData.matKind='concrete';
   var baseSlab=new THREE.Mesh(new THREE.BoxGeometry(len,0.85,6.0),matBase);
@@ -9027,7 +9034,7 @@ function buildFrameBuilding(baseFloor){
     var dx=px(sg.x2)-px(sg.x1),dz=pz(sg.y2)-pz(sg.y1);
     var len=Math.hypot(dx,dz);if(len<0.05)return;
     var W=b.w/100,D=b.d/100;
-    var mat=new THREE.MeshPhysicalMaterial({color:0x9db2c6,roughness:0.8,metalness:0,
+    var mat=new THREE.MeshStandardMaterial({color:0x9db2c6,roughness:0.8,metalness:0,
       transparent:true,opacity:0.42,depthWrite:false});
     var mesh=new THREE.Mesh(new THREE.BoxGeometry(len+W*0.6,D,W),mat);
     mesh.position.set((px(sg.x1)+px(sg.x2))/2,-D/2+layer.yOff,(pz(sg.y1)+pz(sg.y2))/2);
@@ -9130,7 +9137,7 @@ function buildFrameBuilding(baseFloor){
     var xs=plan.cols.map(function(c){return px(c[0]);}),zs=plan.cols.map(function(c){return pz(c[1]);});
     var sx0=Math.min.apply(null,xs)-0.7,sx1=Math.max.apply(null,xs)+0.7;
     var sz0=Math.min.apply(null,zs)-0.7,sz1=Math.max.apply(null,zs)+0.7;
-    var slabMat2=new THREE.MeshPhysicalMaterial({color:0x7fb6c9,roughness:0.8,transparent:true,opacity:0.16,depthWrite:false});
+    var slabMat2=new THREE.MeshStandardMaterial({color:0x7fb6c9,roughness:0.8,transparent:true,opacity:0.16,depthWrite:false});
     slabMat2.userData.matKind='woodFloor';
     var slabM=new THREE.Mesh(new THREE.BoxGeometry(sx1-sx0,0.15,sz1-sz0),slabMat2);
     slabM.position.set((sx0+sx1)/2,colTop-0.075,(sz0+sz1)/2);slabM.renderOrder=3;
@@ -9139,7 +9146,7 @@ function buildFrameBuilding(baseFloor){
     var slabLab2=textSprite('2FL版（柱筋收頭／鋼柱底鈑錨栓接上）','#7fd4ff',0.55);
     slabLab2.position.set(sx1+0.4,colTop+0.25,sz0);root.add(slabLab2);
   }
-  var colMat=new THREE.MeshPhysicalMaterial({color:0xc94fb8,roughness:0.65,metalness:0.05,
+  var colMat=new THREE.MeshStandardMaterial({color:0xc94fb8,roughness:0.65,metalness:0.05,
     transparent:true,opacity:0.34,depthWrite:false});
   var barPts=[],hoopPts=[],tiePts=[],colHookPts=[],colLapPts=[],colCouplerPts=[],colTopHookPts=[];
   var spliceLabelPos=null;
@@ -9492,7 +9499,7 @@ function buildFrameBuilding(baseFloor){
         (by[k]=by[k]||{ff:b.ff,color:b.color,kind:b.kind,arr:[]}).arr.push(b);});
       Object.keys(by).forEach(function(k){
         var grp=by[k],inst=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),
-          new THREE.MeshPhysicalMaterial({color:grp.color,roughness:0.85,transparent:true,opacity:0.06,depthWrite:false}),
+          new THREE.MeshStandardMaterial({color:grp.color,roughness:0.85,transparent:true,opacity:0.06,depthWrite:false}),
           grp.arr.length);
         var m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();
         grp.arr.forEach(function(b,i){
@@ -9505,7 +9512,7 @@ function buildFrameBuilding(baseFloor){
       glassList.forEach(function(b){(gby[b.ff]=gby[b.ff]||[]).push(b);});
       Object.keys(gby).forEach(function(ff){
         var arr=gby[ff],inst=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),
-          new THREE.MeshPhysicalMaterial({color:0x7dd3fc,roughness:0.15,transparent:true,opacity:0.35,depthWrite:false}),
+          new THREE.MeshStandardMaterial({color:0x7dd3fc,roughness:0.15,transparent:true,opacity:0.35,depthWrite:false}),
           arr.length);
         var m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();
         arr.forEach(function(b,i){
@@ -9543,9 +9550,9 @@ function buildFrameBuilding(baseFloor){
      原設計東側排樁D50@50 L1300附地錨62支（O1~O62依S-06控制點內插，地錨依S4.01/S4.02），
      與A棟外牆不重疊、最小淨距O13≈1cm。模型y=0約帽樑底EL1661.20，樁身向下示意 */
   if(baseFloor!=='BF'){
-    var pileMat=new THREE.MeshPhysicalMaterial({color:0xf59e0b,roughness:0.7,transparent:true,opacity:0.75});
-    var capMat=new THREE.MeshPhysicalMaterial({color:0xd97706,roughness:0.8,transparent:true,opacity:0.85});
-    var oldMat=new THREE.MeshPhysicalMaterial({color:0x94a3b8,roughness:0.8,transparent:true,opacity:0.55});
+    var pileMat=new THREE.MeshStandardMaterial({color:0xf59e0b,roughness:0.7,transparent:true,opacity:0.75});
+    var capMat=new THREE.MeshStandardMaterial({color:0xd97706,roughness:0.8,transparent:true,opacity:0.85});
+    var oldMat=new THREE.MeshStandardMaterial({color:0x94a3b8,roughness:0.8,transparent:true,opacity:0.55});
     pileMat.userData.matKind='pileConc';capMat.userData.matKind='concrete';oldMat.userData.matKind='pileConc';
     function pileCyl(x,y,r,mat,h,topY,part){
       var m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,14),mat);
@@ -9587,7 +9594,7 @@ function buildFrameBuilding(baseFloor){
   /* S1.01鋼軌樁＋紅檜保留樹（左上）：樁頂EL1661.04（模型y≈-0.16）、樁長9m向下，
      襯5分木板高440（開挖深）；紅檜樹幹/板根/分層錐形樹冠，保護橢圓圈示意 */
   if(baseFloor!=='BF'){
-    var railMat=new THREE.MeshPhysicalMaterial({color:0xef4444,roughness:0.45,metalness:0.55,transparent:true,opacity:0.95});
+    var railMat=new THREE.MeshStandardMaterial({color:0xef4444,roughness:0.45,metalness:0.55,transparent:true,opacity:0.95});
     railMat.userData.matKind='railSteel';
     var railGeo2=railPileGeo(9,0.0022); /* JIS 50kg斷面152×127擠出（斷面放大以利辨識頭/腹/底版，樁長9m） */
     var railAng2=-Math.atan2(pz(RAIL101_B[1])-pz(RAIL101_A[1]),px(RAIL101_B[0])-px(RAIL101_A[0]));
@@ -9633,8 +9640,8 @@ function buildFrameBuilding(baseFloor){
   if(baseFloor!=='BF'){
     var BK=0.00817; /* cm->模型水平單位（0.19px/cm x 0.043） */
     var bAng=-Math.atan2(BRIDGE101.dir[1],BRIDGE101.dir[0]); /* box長軸沿橋軸 */
-    var matF1=new THREE.MeshPhysicalMaterial({color:0xd946ef,roughness:0.75,transparent:true,opacity:0.34,depthWrite:false});
-    var matPed=new THREE.MeshPhysicalMaterial({color:0x67e8f9,roughness:0.75,transparent:true,opacity:0.30,depthWrite:false});
+    var matF1=new THREE.MeshStandardMaterial({color:0xd946ef,roughness:0.75,transparent:true,opacity:0.34,depthWrite:false});
+    var matPed=new THREE.MeshStandardMaterial({color:0x67e8f9,roughness:0.75,transparent:true,opacity:0.30,depthWrite:false});
     var matPC=new THREE.MeshStandardMaterial({color:0x9ca3af,roughness:0.95});
     var matSC2=new THREE.MeshStandardMaterial({color:0xff5a3c,roughness:0.38,metalness:0.72});
     var matPlate2=new THREE.MeshStandardMaterial({color:0xf1f5f9,roughness:0.3,metalness:0.85});
@@ -9713,7 +9720,7 @@ function buildFrameBuilding(baseFloor){
        車道高程。模型橋面自A棟東北角（s=0，2FL車道側）至s=1110，
        留10cm伸縮縫後接B1平台南緣；橋面頂y=3.75與B平台同高程，
        橋寬190判讀（柱距165＋兩側懸挑），欄杆鋼管形式判讀待確認。 */
-    var matDeckB=new THREE.MeshPhysicalMaterial({color:0x2dd4bf,roughness:0.7,
+    var matDeckB=new THREE.MeshStandardMaterial({color:0x2dd4bf,roughness:0.7,
       transparent:true,opacity:0.5,depthWrite:false});
     matDeckB.userData.matKind='deckWood'; /* DS1橋面外觀同B露台木平台面 */
     var matH350=new THREE.MeshStandardMaterial({color:0xffa31a,roughness:0.38,metalness:0.72});
@@ -9759,7 +9766,7 @@ function buildFrameBuilding(baseFloor){
         var sp=SLABSPEC[b.id],yT=yBase-0.06,yB=yBase-sp.t/100+0.06;
         var gx0=px(b.x1),gx1=px(b.x2),gz0=pz(b.y1),gz1=pz(b.y2);
         var isCS1=b.id==='CS1'; /* CS1整塊懸臂版：結構模式較實可辨、外觀材質展示模式版面材質整塊顯示（道路經過處路面覆蓋優先） */
-        var ghostMat2=new THREE.MeshPhysicalMaterial({color:isCS1?0x2dd4bf:0x7fb6c9,roughness:0.85,transparent:true,opacity:isCS1?0.38:0.10,depthWrite:false});
+        var ghostMat2=new THREE.MeshStandardMaterial({color:isCS1?0x2dd4bf:0x7fb6c9,roughness:0.85,transparent:true,opacity:isCS1?0.38:0.10,depthWrite:false});
         ghostMat2.userData.matKind=isCS1?'deckSlab':'woodFloor';
         var ghost2=new THREE.Mesh(new THREE.BoxGeometry(Math.abs(gx1-gx0),sp.t/100,Math.abs(gz1-gz0)),ghostMat2);
         ghost2.position.set((gx0+gx1)/2,yBase-sp.t/200,(gz0+gz1)/2);
@@ -12145,6 +12152,7 @@ document.getElementById('slopeLiftOnBtn').addEventListener('click',function(){se
      2FL/3FL依樓高320推算，屋簷3FL+320、屋脊3FL+475判讀。
    車道：AA/BB高程同「車道斜率檢討」分頁（SLOPE_SEGS）。 */
 var elevFloor='all';
+var elevSpecialOn=false; /* 特殊點位（控制高程）：進入全區高程檢討預設關閉；每4m高程常駐不受影響，PDF/PNG同步 */
 var ELEV_FLOORS=[['1F','1F 平面圖'],['2F','2F 平面圖'],
   ['3F','3F 平面圖'],['4F','4F・屋頂平面圖']];
 function elevGL(cm){return 'GL'+(cm>=0?'+':'−')+Math.abs(cm);}
@@ -12190,7 +12198,7 @@ function elevPlanSvg(floor,lift){
      '<text x="'+(W-28)+'" y="40" text-anchor="end" fill="#b45309" font-size="22" font-weight="800">'+
      scheme+'</text>'+
      '<text x="28" y="70" fill="#555555" font-size="17">'+
-     '基準 GL±0＝EL1658.30・車道/路面每4m標高程數字（GL cm，內插推算）・地標紅底黃字・樓版藍底白字・位置判讀示意，非放樣座標</text>'+
+     '基準 GL±0＝EL1658.30・車道/路面每4m標高程數字（GL cm，內插推算）'+(elevSpecialOn?'・地標紅底黃字・樓版藍底白字':'・特殊點位（控制高程）已隱藏')+'・位置判讀示意，非放樣座標</text>'+
      '<line x1="0" y1="'+TOP+'" x2="'+W+'" y2="'+TOP+'" stroke="#14181d" stroke-width="2.5"/>';
   /* 地形底圖＋格網 */
   h+='<rect x="0" y="'+TOP+'" width="'+W+'" height="600" fill="#e9f0dc"/>';
@@ -12211,7 +12219,7 @@ function elevPlanSvg(floor,lift){
       '<text x="0" y="6" text-anchor="middle" fill="#4a3418" font-size="19" font-weight="800">'+
       c.n+'</text></g>';});
   h+='<text x="'+px(-85)+'" y="'+pz(-7.5)+'" fill="#8a6844" font-size="18" font-weight="700">'+
-     '西側舊木屋區（既有）'+(lift?' GL+40／EL1658.70':'')+'</text>';
+     '西側舊木屋區（既有）'+(lift&&elevSpecialOn?' GL+40／EL1658.70':'')+'</text>';
   /* 道路底圖（瀝青帶寬4.2m） */
   function road(arr,dash){
     return '<polyline points="'+pts(arr)+'" fill="none" stroke="#3a3f45" '+
@@ -12220,7 +12228,7 @@ function elevPlanSvg(floor,lift){
   h+=road(EAST)+road(MAIN)+road(WEST)+
      road([[-56,8.2],[-66,10.2],[-78,12.0],[-90,13.6]],true);
   h+='<text x="'+px(42)+'" y="'+pz(-14)+'" fill="#3a3f45" font-size="18" font-weight="700" '+
-     'transform="rotate(68 '+px(42)+' '+pz(-14)+')">溪山路 GL+270～+760</text>';
+     'transform="rotate(68 '+px(42)+' '+pz(-14)+')">溪山路'+(elevSpecialOn?' GL+270～+760':'')+'</text>';
   /* 停車格 */
   h+='<rect x="'+px(1.25)+'" y="'+pz(3.0)+'" width="'+(20*SC)+'" height="'+(5.5*SC)+
     '" fill="#b8b4a8" stroke="#ffffff" stroke-width="1.5"/>';
@@ -12228,7 +12236,7 @@ function elevPlanSvg(floor,lift){
     h+='<line x1="'+px(1.25+pi*2.5)+'" y1="'+pz(3.0)+'" x2="'+px(1.25+pi*2.5)+
       '" y2="'+pz(8.5)+'" stroke="#ffffff" stroke-width="1.2"/>';
   h+='<text x="'+px(11.25)+'" y="'+pz(6.3)+'" text-anchor="middle" fill="#333333" '+
-    'font-size="16" font-weight="700">停車格'+(lift?' EL1659.60':'')+'</text>';
+    'font-size="16" font-weight="700">停車格'+(lift&&elevSpecialOn?' EL1659.60':'')+'</text>';
   /* 紅檜保留樹（不抬高） */
   h+='<circle cx="'+px(10.95)+'" cy="'+pz(14.94)+'" r="17" fill="#3f7d44" stroke="#1e4d24" stroke-width="2"/>'+
     '<text x="'+px(10.95)+'" y="'+pz(12.0)+'" text-anchor="middle" fill="#1e4d24" font-size="16" font-weight="800">紅檜保留樹</text>';
@@ -12270,8 +12278,9 @@ function elevPlanSvg(floor,lift){
     }
     h+='</g>'+
       '<text x="'+px(bx)+'" y="'+(pz(bz)-2)+'" text-anchor="middle" fill="#123524" '+
-      'font-size="21" font-weight="800">B'+(i+1)+'</text>'+
-      '<text x="'+px(bx)+'" y="'+(pz(bz)+20)+'" text-anchor="middle" fill="#1c6b4a" '+
+      'font-size="21" font-weight="800">B'+(i+1)+'</text>';
+    if(elevSpecialOn)
+      h+='<text x="'+px(bx)+'" y="'+(pz(bz)+20)+'" text-anchor="middle" fill="#1c6b4a" '+
       'font-size="15.5" font-weight="700">'+
       (roofB?('屋脊'+elevGL(elevCm('bRidge',lift))+'推算')
             :(floor+'FL '+elevGL(elevCm(bKey,lift))))+'</text>';}
@@ -12283,9 +12292,9 @@ function elevPlanSvg(floor,lift){
     '<line x1="0" y1="'+(-8*SC)+'" x2="0" y2="'+(8*SC)+'" stroke="#7fb6c9" stroke-width="2.5"/></g>'+
     '<text x="'+px(22.5)+'" y="'+pz(18.5)+'" text-anchor="middle" fill="#0d3d52" font-size="21" font-weight="800">A2棟</text>'+
     '<text x="'+px(34.5)+'" y="'+pz(27.5)+'" text-anchor="middle" fill="#0d3d52" font-size="21" font-weight="800">A1棟</text>'+
-    '<text x="'+px(28.5)+'" y="'+(pz(23)+54)+'" text-anchor="middle" fill="#14607f" font-size="16.5" font-weight="800" '+
+    (elevSpecialOn?('<text x="'+px(28.5)+'" y="'+(pz(23)+54)+'" text-anchor="middle" fill="#14607f" font-size="16.5" font-weight="800" '+
     'paint-order="stroke" stroke="#dceef7" stroke-width="4">'+
-    floor+'FL '+elevBoth(elevCm(aKey,lift))+(floor==='2F'?'（室內）':'')+'</text>';
+    floor+'FL '+elevBoth(elevCm(aKey,lift))+(floor==='2F'?'（室內）':'')+'</text>'):'');
   if(floor==='3F') /* A1鋼梯上端平台接D20（東側，判讀示意） */
     h+='<rect x="'+px(38.5)+'" y="'+pz(17)+'" width="'+(1.4*SC)+'" height="'+(7*SC)+
        '" fill="#bcd9ea" stroke="#14607f" stroke-width="2"/>'+
@@ -12341,7 +12350,7 @@ function elevPlanSvg(floor,lift){
      [10.33,19.52,'下方車道面 '+elevGL(elevCm('drive',lift))+'（參考）','road',48],
      [-36.5,5.0,lift?'B6前方 GL+58（地面）':'B6前方 EL1658.49','landmark',-30]];
   }
-  marks.forEach(function(m){h+=pill(m[0],m[1],m[2],m[3],m[4],m[5]);});
+  if(elevSpecialOn)marks.forEach(function(m){h+=pill(m[0],m[1],m[2],m[3],m[4],m[5]);}); /* 特殊點位關閉時地標/樓版/車道控制高程全隱藏，每4m常駐 */
   /* 車道/路面每4m高程（2027-01-02 Yi）：沿中心線里程每4m一點，
      只寫高程數字（GL cm，如+130），不寫位置名稱；左右交錯偏移，
      與大標籤重疊時自動換邊。高程依AA/BB縱坡與控制點內插推算：
@@ -12390,7 +12399,7 @@ function elevPlanSvg(floor,lift){
         [35.42,1663.60,1663.60],[46.01,1664.40,1664.40],
         [57.56,1665.20,1665.20],[68.84,1665.90,1665.90]],s);}}];
   /* 大標籤範圍（每4m數字避開，必要時換邊） */
-  var markRects=marks.map(function(m){
+  var markRects=(elevSpecialOn?marks:[]).map(function(m){
     var w=20;for(var ci=0;ci<m[2].length;ci++)w+=m[2].charCodeAt(ci)>255?17:9.5;
     return {cx:px(m[0])+(m[5]||0),cy:pz(m[1])+(m[4]||0),hw:w/2,hh:15};});
   h+='<g'+(upper?' opacity="0.82"':'')+'>';
@@ -12518,6 +12527,9 @@ function renderElev(){
   document.querySelectorAll('[data-elevfloor]').forEach(function(b){
     var sel=b.getAttribute('data-elevfloor')===elevFloor;
     b.classList.toggle('on',sel);b.setAttribute('aria-pressed',String(sel));});
+  var spBtn=document.getElementById('elevSpecialBtn');
+  if(spBtn){spBtn.classList.toggle('on',elevSpecialOn);
+    spBtn.setAttribute('aria-pressed',String(elevSpecialOn));}
   document.getElementById('elevCards').innerHTML=
    '<div class="fmCard"><div class="t">A棟 1FL／2FL室內</div>'+
      '<div class="v" style="font-size:18px">'+elevGL(elevCm('a1',lift))+'／'+
@@ -12628,6 +12640,8 @@ document.getElementById('elevLiftOnBtn').addEventListener('click',function(){set
 document.querySelectorAll('[data-elevfloor]').forEach(function(b){
   b.addEventListener('click',function(){
     elevFloor=b.getAttribute('data-elevfloor');renderElev();});});
+document.getElementById('elevSpecialBtn').addEventListener('click',function(){
+  elevSpecialOn=!elevSpecialOn;renderElev();}); /* 4m高程常駐，特殊點位（控制高程）開關其餘高程，PDF/PNG同步 */
 document.getElementById('elevPdfAllBtn').addEventListener('click',function(){
   elevDownloadPdf(ELEV_FLOORS.map(function(f){return f[0];}));});
 document.getElementById('elevSheets').addEventListener('click',function(ev){
@@ -12761,7 +12775,17 @@ function switchTab(which){
   if(frameActive){
     cur.floor=frameState.floor;floorSel.value=cur.floor; /* 整體結構自己的選取（平面圖對象） */
     var fk='AB'; /* A棟+B棟同時顯示，只建一次；樓層顯示由開關控制不重建 */
-    if(!frameBuilt||frameFloor!==fk){try{buildFrame();}catch(err){document.getElementById('frameTitle').textContent='整體結構建模錯誤：'+(err&&err.message||err);}frameFloor=fk;resizeFrame();setFrameView('iso',true);}
+    if((!frameBuilt||frameFloor!==fk)&&!frameBuilding){
+      /* 先讓滿版介面畫出來再建模，避免點進3D時整頁凍住像卡死 */
+      frameBuilding=true;
+      document.getElementById('frameTitle').textContent='結構3D模型載入中…';
+      setTimeout(function(){
+        try{buildFrame();}catch(err){document.getElementById('frameTitle').textContent='整體結構建模錯誤：'+(err&&err.message||err);}
+        frameBuilding=false;frameFloor=fk;
+        resizeFrame();setFrameView('iso',true);frameDirty=true;
+        if(frameActive){frameHighlight();drawPlan();renderFramePanel();}
+      },30);
+    }
     resizeFrame();
     tryNativeFullscreen();
     /* 黑屏修復：全螢幕切換動畫期間尺寸還會變，延遲多次
@@ -12769,8 +12793,8 @@ function switchTab(which){
     setTimeout(resizeFrame,120);
     setTimeout(resizeFrame,450);
     setTimeout(resizeFrame,900);
-    if(frameCamera.position.lengthSq()===0)setFrameView('iso',true);
-    frameHighlight();drawPlan();renderFramePanel();
+    if(frameCamera&&frameCamera.position.lengthSq()===0)setFrameView('iso',true);
+    if(frameBuilt){frameHighlight();drawPlan();renderFramePanel();}
   }else if(which==='shop'){
     renderShop();
   }else if(which==='takeoff'){
@@ -12784,6 +12808,7 @@ function switchTab(which){
   }else if(which==='slope'){
     renderSlope();
   }else if(which==='elev'){
+    elevSpecialOn=false; /* 進入全區高程檢討預設關閉特殊點位，只留每4m高程 */
     renderElev();
   }else if(which==='column'){
     cur.floor=colState.floor;floorSel.value=cur.floor;curCol=colState.col;
@@ -13246,7 +13271,8 @@ function applyFrameAppearance(){
   if(frameRim){frameRim.color.set(0xbcd9ff);frameRim.intensity=0.55;}
   if(frameScene&&frameScene.fog){frameScene.fog.color.set(0xc9dcea);
     frameScene.fog.near=190;frameScene.fog.far=520;}
-  if(frameRenderer)frameRenderer.toneMappingExposure=1.05;
+  if(frameRenderer){frameRenderer.toneMappingExposure=1.05;
+    frameRenderer.setClearColor(0xa8cdea,1);} /* 天空色（畫布不透明，取代CSS漸層） */
   applyFrameAppearanceVisibility();
   frameDirty=true;
 }
@@ -13262,7 +13288,8 @@ function removeFrameAppearance(){
   if(frameRim){frameRim.color.set(0x7fc4ff);frameRim.intensity=0.8;}
   if(frameScene&&frameScene.fog){frameScene.fog.color.set(0x0a0e13);
     frameScene.fog.near=170;frameScene.fog.far=460;}
-  if(frameRenderer)frameRenderer.toneMappingExposure=1.12;
+  if(frameRenderer){frameRenderer.toneMappingExposure=1.12;
+    frameRenderer.setClearColor(0x0a0e13,1);}
   frameDirty=true;
 }
 function setFrameMatShow(on){
@@ -13392,7 +13419,7 @@ planZoomStage.addEventListener('pointermove',function(e){
 
 function animate(now){
   requestAnimationFrame(animate);
-  if(document.hidden)return; /* 背景分頁不重繪，回前景由visibilitychange標dirty補畫 */
+  /* 不以document.hidden擋重繪：背景時rAF本來就暫停，hidden旗標若誤判會讓3D整個卡住不能動 */
   if(tween){
     var t=Math.min(1,(now-tween.start)/tween.dur);
     var e=1-Math.pow(1-t,3);
@@ -13429,6 +13456,21 @@ function animate(now){
       if(frameDirty)frameRenderer.shadowMap.needsUpdate=true;
       frameRenderer.render(frameScene,frameCamera);frameDirty=false;
       lastFrameCamPos.copy(fcp);lastFrameTarget.copy(fct);
+      /* 自適應畫質：連續渲染（拖曳/旋轉）多數幀>45ms就降一級，逐級降像素比，
+         保證手機拖得動，不整個卡住；靜止不渲染時不取樣，不誤降 */
+      if(lastFrameRenderT&&now-lastFrameRenderT<250){
+        frameQCount++;if(now-lastFrameRenderT>45)frameQSlow++;
+        if(frameQCount>=30){
+          if(frameQSlow>frameQCount*0.5&&frameQLevel<3){
+            frameQLevel++;
+            /* 只降像素比：關陰影會觸發全部材質shader重編譯，反而凍結更久 */
+            frameRenderer.setPixelRatio(Math.max(0.65,frameRenderer.getPixelRatio()*0.8));
+            lastFrameW=0;lastFrameH=0;resizeFrame();
+          }
+          frameQCount=0;frameQSlow=0;
+        }
+      }
+      lastFrameRenderT=now;
     }
   }
 }
